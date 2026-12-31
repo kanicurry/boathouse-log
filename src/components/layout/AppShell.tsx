@@ -31,13 +31,13 @@ const TABS: readonly { key: TabKey; label: string }[] = [
 function renderTabIcon(key: TabKey) {
   switch (key) {
     case 'boathouse':
-      return <BoathouseTabIcon className="h-[18px] w-[18px]" />;
+      return <BoathouseTabIcon className="h-[19px] w-[19px]" />;
     case 'record':
-      return <RecordTabIcon className="h-[18px] w-[18px]" />;
+      return <RecordTabIcon className="h-[19px] w-[19px]" />;
     case 'equipment':
-      return <EquipmentTabIcon className="h-[18px] w-[18px]" />;
+      return <EquipmentTabIcon className="h-[19px] w-[19px]" />;
     case 'timeline':
-      return <TimelineTabIcon className="h-[18px] w-[18px]" />;
+      return <TimelineTabIcon className="h-[19px] w-[19px]" />;
   }
 }
 
@@ -51,35 +51,33 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-dvh w-full bg-[#EAE5DA]">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col border-x border-rule bg-paper shadow-[0_0_0_1px_rgba(27,45,66,0.03)]">
-        {/* Quiet top editorial header with ? and Settings buttons */}
-        <header className="safe-top sticky top-0 z-20 border-b border-rule bg-paper/95 px-4 pb-2 backdrop-blur-sm">
+    <div className="min-h-dvh w-full bg-[#E8E2D7]">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper shadow-[0_0_24px_rgba(27,45,66,0.06)]">
+        {/* Quiet native-feel header with ? and Settings buttons */}
+        <header className="safe-top sticky top-0 z-20 border-b border-rule/80 bg-paper/95 px-4 pb-2.5 backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="truncate text-[15px] font-semibold tracking-[0.06em] text-navy">
+              <h1 className="truncate text-[15px] font-semibold tracking-[0.04em] text-navy">
                 {APP_CONFIG.appName}
               </h1>
-              <p className="text-[10px] tracking-[0.16em] text-ink-tertiary">
+              <p className="text-[10px] tracking-[0.14em] text-ink-tertiary">
                 {APP_CONFIG.subtitle}
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-0.5">
-              <div className="mr-1.5 text-right">
-                <span className="tabular-nums text-[14px] font-semibold text-cedar-dark">
-                  {formatPoints(availablePoints)}
-                </span>
-              </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="tabular-nums mr-1 rounded-full bg-cedar-tint px-2.5 py-1 text-[13px] font-semibold text-cedar-dark">
+                {formatPoints(availablePoints)}
+              </span>
 
               <button
                 type="button"
                 id="header-guide-button"
                 onClick={onOpenGuide}
                 aria-label="このアプリについて"
-                className="flex min-h-[44px] min-w-[40px] items-center justify-center text-ink-secondary transition-colors hover:text-navy"
+                className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-paper-subtle hover:text-navy"
               >
-                <HelpIcon className="h-[18px] w-[18px]" />
+                <HelpIcon className="h-[19px] w-[19px]" />
               </button>
 
               <button
@@ -87,25 +85,25 @@ export function AppShell({
                 id="header-settings-button"
                 onClick={onOpenSettings}
                 aria-label="データ管理と引き継ぎ"
-                className="flex min-h-[44px] min-w-[40px] items-center justify-center text-ink-secondary transition-colors hover:text-navy"
+                className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-paper-subtle hover:text-navy"
               >
-                <SettingsIcon className="h-[18px] w-[18px]" />
+                <SettingsIcon className="h-[19px] w-[19px]" />
               </button>
             </div>
           </div>
         </header>
 
-        {/* Main scrolling pane */}
-        <main className="flex-1 px-4 pb-28 pt-5">{children}</main>
+        {/* Main scrolling content */}
+        <main className="flex-1 px-4 pb-28 pt-4">{children}</main>
 
-        {/* Subtle single-line toast */}
+        {/* Subtle rounded toast */}
         {toastMessage && (
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed bottom-[76px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2"
+            className="pointer-events-none fixed bottom-[80px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2"
           >
-            <div className="border border-navy/25 bg-navy px-3.5 py-2.5 text-[12px] leading-snug text-paper-surface shadow-sm">
+            <div className="rounded-xl bg-navy px-4 py-2.5 text-[12px] leading-snug text-paper-surface shadow-md">
               {toastMessage}
             </div>
           </div>
@@ -114,9 +112,9 @@ export function AppShell({
         {/* Always-visible bottom 4-tab navigation */}
         <nav
           aria-label="メインナビゲーション"
-          className="safe-bottom fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 border-t border-rule bg-paper-surface/95 backdrop-blur-sm"
+          className="safe-bottom fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 border-t border-rule/80 bg-paper-surface/95 shadow-[0_-2px_10px_rgba(27,45,66,0.04)] backdrop-blur-md"
         >
-          <ul className="grid grid-cols-4">
+          <ul className="grid grid-cols-4 px-1">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -126,7 +124,7 @@ export function AppShell({
                     id={`nav-tab-${tab.key}`}
                     onClick={() => onSelectTab(tab.key)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative flex min-h-[54px] w-full flex-col items-center justify-center gap-1 transition-colors ${
+                    className={`relative flex min-h-[56px] w-full flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
                       isActive
                         ? 'text-navy'
                         : 'text-ink-tertiary hover:text-ink-secondary'
@@ -135,11 +133,11 @@ export function AppShell({
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-5 top-0 h-[2px] bg-cedar"
+                        className="absolute top-0.5 h-[2.5px] w-8 rounded-full bg-cedar"
                       />
                     )}
                     {renderTabIcon(tab.key)}
-                    <span className="text-[11px] font-medium tracking-[0.06em]">
+                    <span className="text-[11px] font-medium tracking-[0.04em]">
                       {tab.label}
                     </span>
                   </button>

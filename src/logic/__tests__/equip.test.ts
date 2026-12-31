@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countEquippedItems,
   createEmptyEquippedSlots,
+  getEquippedItemNames,
   getItemEquipSlot,
   isItemEquippable,
   isItemEquipped,
@@ -75,5 +76,16 @@ describe('boathouse 3-slot equipment display logic', () => {
       oar: null,
       fixture: 'std-weather-vane',
     });
+  });
+
+  it('returns display names of currently equipped items in slot order', () => {
+    expect(getEquippedItemNames(createEmptyEquippedSlots())).toEqual([]);
+    expect(
+      getEquippedItemNames({
+        boat: null,
+        oar: 'std-wooden-oar-rack',
+        fixture: 'std-weather-vane',
+      }),
+    ).toEqual(['木製オールラック', '鉄製の風見鶏']);
   });
 });

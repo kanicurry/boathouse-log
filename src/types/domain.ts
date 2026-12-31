@@ -94,8 +94,8 @@ export interface RouteStop {
   prefecture: string;
   distanceKm: number;
   distanceTenthsKm: number;
-  mapX: number;
-  mapY: number;
+  lat: number;
+  lng: number;
   boathouseLevel?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   stayLabel?: string;
   isFinale?: boolean;

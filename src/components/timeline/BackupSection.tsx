@@ -123,10 +123,10 @@ export function BackupSection({
   return (
     <div className="space-y-4">
       {/* Export transfer spell */}
-      <div className="border border-rule bg-paper-surface p-3.5">
+      <div className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-[13px] font-semibold text-navy">引き継ぎの呪文（書き出し）</h3>
-          <span className="tabular-nums text-[10px] text-ink-tertiary">
+          <span className="tabular-nums rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] text-ink-tertiary">
             {currentSpell.length} 文字
           </span>
         </div>
@@ -137,20 +137,20 @@ export function BackupSection({
           value={currentSpell}
           rows={3}
           onFocus={(e) => e.currentTarget.select()}
-          className="mt-2 w-full resize-none border border-rule bg-paper p-2.5 font-mono text-[11px] leading-relaxed text-ink outline-none"
+          className="mt-2.5 w-full resize-none rounded-xl border border-rule bg-paper p-3 font-mono text-[11px] leading-relaxed text-ink outline-none"
         />
 
         <button
           type="button"
           onClick={handleCopySpell}
-          className="mt-2 min-h-[44px] w-full border border-navy bg-navy px-4 text-[13px] font-medium tracking-[0.06em] text-paper-surface transition-colors hover:bg-navy-deep"
+          className="mt-2.5 min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
         >
           呪文をコピー
         </button>
       </div>
 
       {/* Import transfer spell */}
-      <div className="border border-rule bg-paper-surface p-3.5">
+      <div className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
         <h3 className="text-[13px] font-semibold text-navy">引き継ぎの呪文（読み込み）</h3>
 
         <textarea
@@ -162,30 +162,30 @@ export function BackupSection({
           }}
           rows={3}
           placeholder="TEIKO1. から始まる呪文を貼り付け"
-          className="mt-2 w-full resize-none border border-rule-strong bg-paper-surface p-2.5 font-mono text-[11px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-ink-tertiary/70 focus:border-navy"
+          className="mt-2.5 w-full resize-none rounded-xl border border-rule-strong bg-paper p-3 font-mono text-[11px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-ink-tertiary/70 focus:border-navy focus:bg-paper-surface"
         />
 
         <button
           type="button"
           onClick={handleInspectSpell}
-          className="mt-2 min-h-[44px] w-full border border-navy bg-paper px-4 text-[13px] font-medium text-navy transition-colors hover:bg-navy-tint"
+          className="mt-2.5 min-h-[44px] w-full rounded-xl border border-navy bg-paper-surface px-4 text-[13px] font-medium text-navy transition-colors hover:bg-navy-tint/60"
         >
           内容を確認
         </button>
 
         {/* Secondary JSON export/import */}
-        <div className="mt-3.5 flex gap-2 border-t border-rule pt-3">
+        <div className="mt-3.5 flex gap-2 border-t border-rule/70 pt-3">
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="min-h-[44px] flex-1 border border-rule-strong bg-paper px-3 text-[12px] text-ink-secondary hover:border-navy hover:text-navy"
+            className="min-h-[44px] flex-1 rounded-xl border border-rule-strong bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
           >
             JSON 書き出し
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="min-h-[44px] flex-1 border border-rule-strong bg-paper px-3 text-[12px] text-ink-secondary hover:border-navy hover:text-navy"
+            className="min-h-[44px] flex-1 rounded-xl border border-rule-strong bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
           >
             JSON 読み込み
           </button>
@@ -201,14 +201,14 @@ export function BackupSection({
         {parseError && (
           <p
             role="alert"
-            className="mt-3 border-l-2 border-cedar bg-cedar-tint px-3 py-2 text-[12px] text-cedar-dark"
+            className="mt-3 rounded-xl border border-cedar/30 bg-cedar-tint px-3.5 py-2.5 text-[12px] text-cedar-dark"
           >
             {parseError}
           </p>
         )}
 
         {pendingRestore && (
-          <div className="mt-3.5 border border-cedar bg-cedar-tint/50 p-3.5 text-[12px]">
+          <div className="mt-3.5 rounded-2xl border border-cedar/40 bg-cedar-tint/55 p-3.5 text-[12px]">
             <p className="font-semibold text-navy">
               復元プレビュー（{pendingRestore.sourceLabel}）
             </p>
@@ -246,14 +246,14 @@ export function BackupSection({
               <button
                 type="button"
                 onClick={handleConfirmRestore}
-                className="min-h-[44px] flex-1 border border-cedar-dark bg-cedar-dark px-3 text-[12px] font-medium text-paper-surface"
+                className="min-h-[44px] flex-1 rounded-xl bg-cedar-dark px-3 text-[12px] font-medium text-paper-surface shadow-sm"
               >
                 上書き復元
               </button>
               <button
                 type="button"
                 onClick={() => setPendingRestore(null)}
-                className="min-h-[44px] border border-rule-strong bg-paper-surface px-4 text-[12px] text-ink-secondary"
+                className="min-h-[44px] rounded-xl border border-rule-strong bg-paper-surface px-4 text-[12px] text-ink-secondary"
               >
                 取消
               </button>

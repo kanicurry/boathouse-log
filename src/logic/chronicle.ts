@@ -6,6 +6,7 @@ import type { PurchaseRecord, TrainingLog } from '../types/domain';
 import { findCatalogChalkboardNote, findCatalogItemName } from './bargain';
 
 export type ChronicleKind = 'grade' | 'milestone' | 'route' | 'equipment';
+export type ChronicleFilter = 'all' | 'progress' | 'route' | 'equipment';
 
 export interface ChronicleEntry {
   id: string;
@@ -15,6 +16,17 @@ export interface ChronicleEntry {
   title: string;
   detail?: string;
   sortOrder: number;
+}
+
+export function filterChronicle(
+  entries: readonly ChronicleEntry[],
+  filter: ChronicleFilter,
+): ChronicleEntry[] {
+  if (filter === 'all') return [...entries];
+  if (filter === 'progress') {
+    return entries.filter((e) => e.kind === 'grade' || e.kind === 'milestone');
+  }
+  return entries.filter((e) => e.kind === filter);
 }
 
 const KIND_PRIORITY: Record<ChronicleKind, number> = {

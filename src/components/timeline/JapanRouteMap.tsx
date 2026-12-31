@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatTenthsKm } from '../../logic/format';
+import {
+  JAPAN_COASTLINE_PATHS,
+  JAPAN_MAP_VIEWBOX,
+  OKINAWA_INSET_BOX,
+  projectJapanCoord,
+} from '../../logic/mapProjection';
 import type { RouteStatus } from '../../logic/route';
 
 interface JapanRouteMapProps {
@@ -8,8 +14,8 @@ interface JapanRouteMapProps {
 }
 
 /**
- * Minimal architectural Japan archipelago SVG map with 33 tappable rowing pilgrimage pins.
- * Implemented purely in SVG without external map libraries.
+ * Smooth minimalist Japan archipelago SVG map driven by real lat/lng projection.
+ * Okinawa is isolated in an independent rounded inset box in the open northwest Sea of Japan area.
  */
 export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapProps) {
   const [selectedStopId, setSelectedStopId] = useState<string>(route.currentStop.id);
@@ -18,23 +24,35 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
     setSelectedStopId(route.currentStop.id);
   }, [route.currentStop.id]);
 
-  const selectedEntry =
-    route.stops.find((s) => s.stop.id === selectedStopId) ??
-    route.stops.find((s) => s.state === 'current') ??
-    route.stops[0]!;
+  const projectedStops = useMemo(
+    () =>
+      route.stops.map((entry) => ({
+        ...entry,
+        point: projectJapanCoord(entry.stop.lat, entry.stop.lng),
+      })),
+    [route.stops],
+  );
 
-  // Build route polylines split into mainland (stops 1..32) for clean visual path
-  const mainlandStops = route.stops.slice(0, 32);
-  const currentIdx = route.stops.findIndex((s) => s.state === 'current');
+  const selectedEntry =
+    projectedStops.find((s) => s.stop.id === selectedStopId) ??
+    projectedStops.find((s) => s.state === 'current') ??
+    projectedStops[0]!;
+
+  // Mainland stops (1..32) form the continuous archipelago route; Okinawa (33) sits cleanly in its inset
+  const mainlandStops = projectedStops.filter((s) => !s.point.inOkinawaInset);
+  const currentMainlandIdx = Math.min(
+    mainlandStops.length - 1,
+    projectedStops.findIndex((s) => s.state === 'current'),
+  );
 
   const reachedPathPoints = mainlandStops
-    .slice(0, Math.min(mainlandStops.length, currentIdx + 1))
-    .map((s) => `${s.stop.mapX},${s.stop.mapY}`)
+    .slice(0, Math.max(0, currentMainlandIdx + 1))
+    .map((s) => `${s.point.x},${s.point.y}`)
     .join(' ');
 
   const upcomingPathPoints = mainlandStops
-    .slice(Math.max(0, Math.min(currentIdx, mainlandStops.length - 1)))
-    .map((s) => `${s.stop.mapX},${s.stop.mapY}`)
+    .slice(Math.max(0, currentMainlandIdx))
+    .map((s) => `${s.point.x},${s.point.y}`)
     .join(' ');
 
   function formatSelectionStatus(): string {
@@ -51,72 +69,78 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
   }
 
   return (
-    <div className="space-y-2">
-      <div className="relative overflow-hidden border border-rule bg-[#F2EFE8]">
+    <div className="space-y-2.5">
+      <div className="relative overflow-hidden rounded-2xl border border-rule/80 bg-[#EEF1F4] shadow-sm">
         <svg
-          viewBox="0 0 320 320"
+          viewBox={`0 0 ${JAPAN_MAP_VIEWBOX.width} ${JAPAN_MAP_VIEWBOX.height}`}
           className="block h-auto w-full select-none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           role="img"
           aria-label="日本のボート聖地巡礼 33拠点マップ"
         >
-          {/* Subtle architectural graticule hairlines */}
-          <g stroke="#E2DDD2" strokeWidth="0.6">
-            <line x1="0" y1="80" x2="320" y2="80" />
-            <line x1="0" y1="160" x2="320" y2="160" />
-            <line x1="0" y1="240" x2="320" y2="240" />
-            <line x1="80" y1="0" x2="80" y2="320" />
-            <line x1="160" y1="0" x2="160" y2="320" />
-            <line x1="240" y1="0" x2="240" y2="320" />
+          {/* Soft sea background gradient */}
+          <defs>
+            <linearGradient id="japan-sea-bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ECEFF2" />
+              <stop offset="100%" stopColor="#E4E9EE" />
+            </linearGradient>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width={JAPAN_MAP_VIEWBOX.width}
+            height={JAPAN_MAP_VIEWBOX.height}
+            fill="url(#japan-sea-bg)"
+          />
+
+          {/* Smooth Japan mainland silhouettes (Hokkaido, Honshu, Shikoku, Kyushu) */}
+          <g fill="#F6F2E8" stroke="#ABA396" strokeWidth="1.45">
+            <path d={JAPAN_COASTLINE_PATHS.hokkaido} />
+            <path d={JAPAN_COASTLINE_PATHS.honshu} />
+            <path d={JAPAN_COASTLINE_PATHS.shikoku} />
+            <path d={JAPAN_COASTLINE_PATHS.kyushu} />
           </g>
 
-          {/* Simplified minimalist Japan archipelago silhouette */}
-          <g fill="#E4DEC9" fillOpacity="0.62" stroke="#BDB5A5" strokeWidth="1" strokeLinejoin="round">
-            {/* Hokkaido */}
-            <path d="M236 26 L256 20 L276 34 L292 42 L286 58 L270 64 L256 76 L242 74 L232 84 L224 72 L230 56 L224 44 Z" />
-            {/* Honshu */}
-            <path d="M222 92 L236 96 L244 114 L242 138 L234 162 L238 184 L231 200 L214 202 L202 206 L186 213 L166 212 L152 216 L142 222 L134 218 L120 218 L96 220 L84 215 L88 205 L108 198 L134 195 L146 184 L152 164 L164 162 L176 154 L196 146 L206 124 L209 102 Z" />
-            {/* Shikoku */}
-            <path d="M100 227 L116 222 L126 228 L122 242 L106 244 L96 237 Z" />
-            {/* Kyushu */}
-            <path d="M68 228 L84 228 L86 244 L80 264 L71 278 L62 272 L62 252 L56 242 L62 233 Z" />
-          </g>
-
-          {/* Okinawa inset box (bottom-left) */}
+          {/* Independent rounded Okinawa inset in the open northwest area (no overlap with Kyushu/Honshu) */}
           <g>
             <rect
-              x="14"
-              y="264"
-              width="58"
-              height="44"
-              fill="#F5F2EB"
-              stroke="#C9C2B5"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M48 276 L51 282 L44 294 L37 300 L34 297 L41 285 Z"
-              fill="#E4DEC9"
-              stroke="#BDB5A5"
-              strokeWidth="0.9"
+              x={OKINAWA_INSET_BOX.x}
+              y={OKINAWA_INSET_BOX.y}
+              width={OKINAWA_INSET_BOX.width}
+              height={OKINAWA_INSET_BOX.height}
+              rx="12"
+              ry="12"
+              fill="#F7F5EF"
+              stroke="#BEB7A9"
+              strokeWidth="1.2"
             />
             <text
-              x="20"
-              y="275"
-              fill="#7D8791"
-              fontSize="7"
+              x={OKINAWA_INSET_BOX.x + 11}
+              y={OKINAWA_INSET_BOX.y + 17}
+              fill="#6A7480"
+              fontSize="9"
+              fontWeight="500"
               letterSpacing="0.08em"
             >
               沖縄
             </text>
+            <path
+              d={JAPAN_COASTLINE_PATHS.okinawa}
+              fill="#EFEADE"
+              stroke="#ABA396"
+              strokeWidth="1.35"
+            />
           </g>
 
-          {/* Subtle route polylines */}
+          {/* Mainland route polylines */}
           {upcomingPathPoints && (
             <polyline
               points={upcomingPathPoints}
               fill="none"
-              stroke="#B8B2A6"
-              strokeWidth="1"
-              strokeDasharray="2 2.5"
+              stroke="#A9B0B8"
+              strokeWidth="1.2"
+              strokeDasharray="2.2 3"
             />
           )}
           {reachedPathPoints && (
@@ -124,25 +148,14 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
               points={reachedPathPoints}
               fill="none"
               stroke="#1B2D42"
-              strokeWidth="1.2"
-              opacity="0.7"
+              strokeWidth="1.65"
+              opacity="0.78"
             />
           )}
 
-          {/* Dotted connector from Kyushu to Okinawa inset */}
-          <line
-            x1="74"
-            y1="253"
-            x2="52"
-            y2="278"
-            stroke={route.isCompleted ? '#1B2D42' : '#B8B2A6'}
-            strokeWidth="0.9"
-            strokeDasharray="2 2.5"
-          />
-
           {/* 33 tappable location pins */}
-          {route.stops.map((entry) => {
-            const { stop, state } = entry;
+          {projectedStops.map((entry) => {
+            const { stop, state, point } = entry;
             const isSelected = stop.id === selectedEntry.stop.id;
             const isCurrent = state === 'current';
             const isReached = state === 'reached';
@@ -163,48 +176,42 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
                 }}
               >
                 {/* Invisible generous tap target */}
-                <circle cx={stop.mapX} cy={stop.mapY} r="10" fill="transparent" />
+                <circle cx={point.x} cy={point.y} r="10.5" fill="transparent" />
 
                 {/* Selection ring */}
                 {isSelected && (
                   <circle
-                    cx={stop.mapX}
-                    cy={stop.mapY}
-                    r={isCurrent ? 8.5 : 6.5}
+                    cx={point.x}
+                    cy={point.y}
+                    r={isCurrent ? 9 : 7}
                     fill="none"
                     stroke="#8C5E3C"
-                    strokeWidth="1"
-                    opacity="0.75"
+                    strokeWidth="1.35"
+                    opacity="0.85"
                   />
                 )}
 
-                {/* Current location outer halo */}
+                {/* Current stop emphasis halo */}
                 {isCurrent && (
-                  <circle
-                    cx={stop.mapX}
-                    cy={stop.mapY}
-                    r="6"
-                    fill="#8C5E3C"
-                    opacity="0.22"
-                  />
+                  <circle cx={point.x} cy={point.y} r="6.5" fill="#8C5E3C" opacity="0.24" />
                 )}
 
-                {/* Visible pin dot */}
+                {/* Pin body */}
                 <circle
-                  cx={stop.mapX}
-                  cy={stop.mapY}
-                  r={isCurrent ? 3.8 : isSelected ? 3.4 : 2.7}
+                  cx={point.x}
+                  cy={point.y}
+                  r={isCurrent ? 4.2 : isSelected ? 3.7 : 3}
                   fill={isCurrent ? '#8C5E3C' : isReached ? '#1B2D42' : '#FCFBF8'}
-                  stroke={isCurrent ? '#FCFBF8' : isReached ? '#1B2D42' : '#8F98A2'}
-                  strokeWidth={isCurrent ? 1.1 : 1}
+                  stroke={isCurrent ? '#FCFBF8' : isReached ? '#FCFBF8' : '#7D8791'}
+                  strokeWidth={isCurrent ? 1.4 : isReached ? 0.9 : 1.15}
                 />
               </g>
             );
           })}
         </svg>
 
-        {/* Minimal legend inside map corner */}
-        <div className="pointer-events-none absolute left-3 top-2.5 flex items-center gap-3 text-[10px] text-ink-tertiary">
+        {/* Quiet pill legend positioned in the open Pacific bottom-right corner */}
+        <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2.5 rounded-full bg-paper-surface/90 px-3 py-1 text-[10px] text-ink-secondary shadow-sm backdrop-blur-sm">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-navy" />
             到達
@@ -220,8 +227,8 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
         </div>
       </div>
 
-      {/* Single quiet detail line for tapped pin */}
-      <div className="flex items-baseline justify-between gap-2 border border-rule bg-paper-surface px-3.5 py-2.5 text-[12px]">
+      {/* Single quiet readout card for the tapped pin */}
+      <div className="flex items-baseline justify-between gap-2 rounded-xl border border-rule/80 bg-paper-surface px-4 py-3 text-[12px] shadow-sm">
         <p className="min-w-0 truncate font-medium text-navy">
           <span className="tabular-nums mr-1.5 text-[11px] text-ink-tertiary">
             {String(selectedEntry.stop.index).padStart(2, '0')}
@@ -231,7 +238,7 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
             （{selectedEntry.stop.prefecture}）
           </span>
         </p>
-        <p className="tabular-nums shrink-0 text-[11px] text-cedar-dark">
+        <p className="tabular-nums shrink-0 text-[11px] font-medium text-cedar-dark">
           {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
         </p>
       </div>

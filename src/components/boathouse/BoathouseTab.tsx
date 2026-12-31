@@ -1,4 +1,5 @@
 import type { BoathouseStatus } from '../../logic/boathouse';
+import { getEquippedItemNames } from '../../logic/equip';
 import { formatTenthsKm } from '../../logic/format';
 import type { RouteStatus } from '../../logic/route';
 import type { EquippedSlots } from '../../types/domain';
@@ -24,22 +25,23 @@ export function BoathouseTab({
   onGoToRecord,
 }: BoathouseTabProps) {
   const progressPercent = Math.round(boathouse.progressRatio * 100);
+  const equippedNames = getEquippedItemNames(equippedSlots);
 
   return (
-    <div className="space-y-5">
-      {/* Grade & cumulative distance hero */}
-      <section className="space-y-2.5">
-        <div className="flex items-end justify-between gap-3 border-b border-rule pb-3">
+    <div className="space-y-4">
+      {/* Grade & cumulative distance hero card */}
+      <section className="space-y-3 rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] tracking-[0.14em] text-cedar">
-              LV.{boathouse.grade.level} / {boathouse.buildingYearsLabel}
-            </p>
-            <h2 className="mt-0.5 text-[21px] font-semibold tracking-[0.03em] text-navy">
+            <span className="inline-block rounded-full bg-cedar-tint px-2.5 py-0.5 text-[10px] font-medium tracking-[0.1em] text-cedar-dark">
+              LV.{boathouse.grade.level} · {boathouse.buildingYearsLabel}
+            </span>
+            <h2 className="mt-1.5 text-[20px] font-semibold tracking-[0.02em] text-navy">
               {boathouse.grade.name}
             </h2>
           </div>
           <div className="text-right">
-            <p className="text-[10px] tracking-[0.12em] text-ink-tertiary">累計漕破</p>
+            <p className="text-[10px] tracking-[0.1em] text-ink-tertiary">累計漕破</p>
             <p className="tabular-nums text-[26px] font-semibold leading-none tracking-tight text-navy">
               {formatTenthsKm(boathouse.rowingDistanceTenthsKm)}
               <span className="ml-1 text-[12px] font-normal text-ink-secondary">km</span>
@@ -47,15 +49,15 @@ export function BoathouseTab({
           </div>
         </div>
 
-        <p className="text-[13px] leading-relaxed text-ink-secondary">
+        <p className="text-[12.5px] leading-relaxed text-ink-secondary">
           {boathouse.grade.architecturalNote}
         </p>
 
-        {/* Thin progress rule */}
+        {/* Rounded progress bar */}
         <div className="space-y-1.5 pt-0.5">
-          <div className="h-[3px] w-full overflow-hidden bg-rule">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper-subtle">
             <div
-              className="h-full bg-navy transition-all duration-500"
+              className="h-full rounded-full bg-navy transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -63,14 +65,14 @@ export function BoathouseTab({
             {boathouse.nextGrade ? (
               <>
                 <span>次：{boathouse.nextGrade.name}</span>
-                <span className="tabular-nums">
+                <span className="tabular-nums font-medium">
                   あと {formatTenthsKm(boathouse.remainingToNextTenthsKm, { trimZero: true })} km
                 </span>
               </>
             ) : (
               <>
                 <span>2,000km 完成・{boathouse.buildingYearsLabel}</span>
-                <span className="tabular-nums text-cedar-dark">
+                <span className="tabular-nums font-medium text-cedar-dark">
                   +{formatTenthsKm(boathouse.overtimeDistanceTenthsKm, { trimZero: true })} km
                 </span>
               </>
@@ -79,41 +81,49 @@ export function BoathouseTab({
         </div>
       </section>
 
-      {/* 7-stage riverside architectural silhouette + equipped accents */}
-      <section>
+      {/* 7-stage riverside architectural scene + quiet equipped summary */}
+      <section className="space-y-1.5">
         <BoathouseScene grade={boathouse.grade} equippedSlots={equippedSlots} />
+        {equippedNames.length > 0 && (
+          <p className="px-1 text-[11.5px] text-ink-secondary">
+            <span className="font-medium text-cedar-dark">展示：</span>
+            {equippedNames.join(' / ')}
+          </p>
+        )}
       </section>
 
       {/* Minimal 1-line pilgrimage status */}
-      <section className="flex items-center justify-between gap-2 border border-rule bg-paper-surface px-3.5 py-3">
+      <section className="flex items-center justify-between gap-2 rounded-xl border border-rule/70 bg-paper-surface px-4 py-3 shadow-sm">
         <span className="tabular-nums text-[13px] font-medium text-navy">{route.statusLine}</span>
       </section>
 
       {/* Latest chronicle or chalkboard single-line note */}
-      <section className="border-l-2 border-cedar bg-paper-subtle/70 px-3.5 py-2.5">
-        <p className="text-[10px] tracking-[0.12em] text-ink-tertiary">{headlineNote.heading}</p>
+      <section className="rounded-xl border border-cedar/25 bg-cedar-tint/45 px-4 py-3">
+        <p className="text-[10px] font-medium tracking-[0.1em] text-cedar-dark">
+          {headlineNote.heading}
+        </p>
         <p className="mt-0.5 text-[13px] leading-relaxed text-ink">{headlineNote.text}</p>
       </section>
 
       {/* Quiet secondary figures + quick entry */}
-      <section className="flex items-center justify-between gap-3 border-t border-rule pt-4">
+      <section className="flex items-center justify-between gap-3 rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3 shadow-sm">
         <div className="flex gap-5 text-[12px] text-ink-secondary">
           <div>
             <span className="block text-[10px] text-ink-tertiary">今月漕破</span>
-            <span className="tabular-nums font-medium text-ink">
+            <span className="tabular-nums font-semibold text-navy">
               {formatTenthsKm(monthlyRowingTenthsKm)} km
             </span>
           </div>
           <div>
             <span className="block text-[10px] text-ink-tertiary">所有設備</span>
-            <span className="tabular-nums font-medium text-ink">{ownedEquipmentCount} 点</span>
+            <span className="tabular-nums font-semibold text-navy">{ownedEquipmentCount} 点</span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onGoToRecord}
-          className="min-h-[44px] border border-navy bg-navy px-4 text-[13px] font-medium tracking-[0.06em] text-paper-surface transition-colors hover:bg-navy-deep"
+          className="min-h-[44px] rounded-xl bg-navy px-5 text-[13px] font-medium tracking-[0.04em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
         >
           記録をつける
         </button>

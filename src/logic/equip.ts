@@ -1,12 +1,30 @@
 import { BARGAIN_UNIQUES } from '../data/bargains';
 import { STANDARD_EQUIPMENT } from '../data/equipment';
 import { EQUIP_SLOTS, type EquipSlot, type EquippedSlots } from '../types/domain';
+import { findCatalogItemName } from './bargain';
 
 export const EQUIP_SLOT_LABELS: Record<EquipSlot, string> = {
   boat: '艇・艇台',
   oar: 'オール・ラック',
   fixture: '備品・建築',
 };
+
+export const EQUIP_SLOT_SHORT_LABELS: Record<EquipSlot, string> = {
+  boat: '艇',
+  oar: 'オール',
+  fixture: '小物',
+};
+
+export function getEquippedItemNames(slots: EquippedSlots): string[] {
+  const names: string[] = [];
+  for (const slot of EQUIP_SLOTS) {
+    const id = slots[slot];
+    if (id) {
+      names.push(findCatalogItemName(id));
+    }
+  }
+  return names;
+}
 
 export function createEmptyEquippedSlots(): EquippedSlots {
   return {
