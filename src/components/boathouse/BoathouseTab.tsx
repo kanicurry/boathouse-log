@@ -2,6 +2,7 @@ import type { BoathouseStatus } from '../../logic/boathouse';
 import { getEquippedItemNames } from '../../logic/equip';
 import { formatTenthsKm } from '../../logic/format';
 import type { RouteStatus } from '../../logic/route';
+import type { SkyPreference } from '../../storage/preferences';
 import type { EquippedSlots } from '../../types/domain';
 import { BoathouseScene } from './BoathouseScene';
 
@@ -9,6 +10,7 @@ interface BoathouseTabProps {
   boathouse: BoathouseStatus;
   route: RouteStatus;
   equippedSlots: EquippedSlots;
+  skyPreference: SkyPreference;
   headlineNote: { heading: string; text: string };
   monthlyRowingTenthsKm: number;
   ownedEquipmentCount: number;
@@ -19,6 +21,7 @@ export function BoathouseTab({
   boathouse,
   route,
   equippedSlots,
+  skyPreference,
   headlineNote,
   monthlyRowingTenthsKm,
   ownedEquipmentCount,
@@ -83,7 +86,11 @@ export function BoathouseTab({
 
       {/* 7-stage riverside architectural scene + quiet equipped summary */}
       <section className="space-y-1.5">
-        <BoathouseScene grade={boathouse.grade} equippedSlots={equippedSlots} />
+        <BoathouseScene
+          grade={boathouse.grade}
+          equippedSlots={equippedSlots}
+          skyPreference={skyPreference}
+        />
         {equippedNames.length > 0 && (
           <p className="px-1 text-[11.5px] text-ink-secondary">
             <span className="font-medium text-cedar-dark">展示：</span>

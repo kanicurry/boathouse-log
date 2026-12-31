@@ -7,6 +7,7 @@ import { findCatalogChalkboardNote, findCatalogItemName } from './bargain';
 
 export type ChronicleKind = 'grade' | 'milestone' | 'route' | 'equipment';
 export type ChronicleFilter = 'all' | 'progress' | 'route' | 'equipment';
+export type ChronicleSortOrder = 'desc' | 'asc';
 
 export interface ChronicleEntry {
   id: string;
@@ -27,6 +28,22 @@ export function filterChronicle(
     return entries.filter((e) => e.kind === 'grade' || e.kind === 'milestone');
   }
   return entries.filter((e) => e.kind === filter);
+}
+
+export function sortChronicle(
+  entries: readonly ChronicleEntry[],
+  order: ChronicleSortOrder,
+): ChronicleEntry[] {
+  return [...entries].sort((a, b) => {
+    const dir = order === 'desc' ? -1 : 1;
+    if (a.date !== b.date) {
+      return a.date.localeCompare(b.date) * dir;
+    }
+    if (KIND_PRIORITY[a.kind] !== KIND_PRIORITY[b.kind]) {
+      return (KIND_PRIORITY[a.kind] - KIND_PRIORITY[b.kind]) * dir;
+    }
+    return (a.sortOrder - b.sortOrder) * dir;
+  });
 }
 
 const KIND_PRIORITY: Record<ChronicleKind, number> = {

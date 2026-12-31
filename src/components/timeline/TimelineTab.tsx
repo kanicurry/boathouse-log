@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   filterChronicle,
+  sortChronicle,
   type ChronicleEntry,
   type ChronicleFilter,
   type ChronicleKind,
+  type ChronicleSortOrder,
 } from '../../logic/chronicle';
 import { formatDateDots, formatTenthsKm } from '../../logic/format';
 import type { AggregatedTotals } from '../../logic/points';
@@ -11,11 +13,20 @@ import type { RouteStatus } from '../../logic/route';
 import { JapanRouteMap } from './JapanRouteMap';
 import { RouteLine } from './RouteLine';
 
+export type TimelineSubTab = 'map' | 'chronicle';
+
 interface TimelineTabProps {
   totals: AggregatedTotals;
   route: RouteStatus;
   chronicle: readonly ChronicleEntry[];
+  activeSubTab: TimelineSubTab;
+  onChangeSubTab: (subTab: TimelineSubTab) => void;
 }
+
+const SUB_TABS: readonly { key: TimelineSubTab; label: string }[] = [
+  { key: 'map', label: '巡礼地図' },
+  { key: 'chronicle', label: '年代記' },
+];
 
 const CHRONICLE_FILTERS: readonly { key: ChronicleFilter; label: string }[] = [
   { key: 'all', label: 'すべて' },
@@ -43,14 +54,8 @@ function renderChronicleMarker(kind: ChronicleKind) {
         </span>
       );
     case 'route':
-      return (
-        <span
-          aria-hidden="true"
-          className="h-[9px] w-[9px] rounded-full bg-navy-muted"
-        />
-      );
+      return <span aria-hidden="true" className="h-[9px] w-[9px] rounded-full bg-navy-muted" />;
     case 'equipment':
-      // Distinct warm cedar square so installed equipment stands out clearly in the ledger
       return (
         <span
           aria-hidden="true"
@@ -73,16 +78,23 @@ function getKindPillClass(kind: ChronicleKind): string {
   }
 }
 
-export function TimelineTab({ totals, route, chronicle }: TimelineTabProps) {
+export function TimelineTab({
+  totals,
+  route,
+  chronicle,
+  activeSubTab,
+  onChangeSubTab,
+}: TimelineTabProps) {
   const [chronicleFilter, setChronicleFilter] = useState<ChronicleFilter>('all');
+  const [sortOrder, setSortOrder] = useState<ChronicleSortOrder>('desc');
 
-  const filteredChronicle = useMemo(
-    () => filterChronicle(chronicle, chronicleFilter),
-    [chronicle, chronicleFilter],
-  );
+  const displayedChronicle = useMemo(() => {
+    const filtered = filterChronicle(chronicle, chronicleFilter);
+    return sortChronicle(filtered, sortOrder);
+  }, [chronicle, chronicleFilter, sortOrder]);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       {/* 4-cell summary ledger */}
       <section className="space-y-2">
         <h2 className="px-1 text-[13px] font-semibold tracking-[0.04em] text-navy">集計</h2>
@@ -118,118 +130,153 @@ export function TimelineTab({ totals, route, chronicle }: TimelineTabProps) {
         </dl>
       </section>
 
-      {/* Smooth Japan map + collapsible 33-stop list */}
-      <section className="space-y-2.5">
-        <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
-            日本のボート聖地巡礼
-          </h2>
-          <span className="tabular-nums rounded-full bg-navy-tint px-2.5 py-0.5 text-[11px] font-medium text-navy">
-            {route.currentStop.index} / {route.stops.length}
-          </span>
-        </div>
+      {/* 2-way sub-tab switcher: 巡礼地図 / 年代記 */}
+      <div
+        className="grid grid-cols-2 gap-1.5 rounded-full bg-paper-subtle p-1"
+        role="tablist"
+        aria-label="年表表示切替"
+      >
+        {SUB_TABS.map((tab) => {
+          const active = activeSubTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChangeSubTab(tab.key)}
+              className={`min-h-[44px] rounded-full text-[13px] font-medium transition-all ${
+                active
+                  ? 'bg-navy text-paper-surface shadow-sm'
+                  : 'text-ink-secondary hover:text-navy'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-        <JapanRouteMap
-          route={route}
-          rowingDistanceTenthsKm={totals.rowingDistanceTenthsKm}
-        />
-
-        <RouteLine route={route} />
-      </section>
-
-      {/* Architectural Boathouse Chronicle with pill filters */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">艇庫年代記</h2>
-          <span className="tabular-nums text-[11px] text-ink-tertiary">
-            {filteredChronicle.length} 件
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="年代記フィルタ">
-          {CHRONICLE_FILTERS.map((item) => {
-            const active = chronicleFilter === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setChronicleFilter(item.key)}
-                className={`min-h-[40px] rounded-full px-3.5 text-[12px] font-medium transition-all ${
-                  active
-                    ? item.key === 'equipment'
-                      ? 'bg-cedar text-paper-surface shadow-sm'
-                      : 'bg-navy text-paper-surface shadow-sm'
-                    : 'border border-rule/80 bg-paper-surface text-ink-secondary hover:text-navy'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {filteredChronicle.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-6 text-center text-[13px] text-ink-secondary">
-            該当する記録はまだありません。
+      {/* Sub-tab 1: 巡礼地図 */}
+      {activeSubTab === 'map' && (
+        <section className="space-y-2.5">
+          <div className="flex items-baseline justify-between px-1">
+            <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
+              日本のボート聖地巡礼
+            </h2>
+            <span className="tabular-nums rounded-full bg-navy-tint px-2.5 py-0.5 text-[11px] font-medium text-navy">
+              {route.currentStop.index} / {route.stops.length}
+            </span>
           </div>
-        ) : (
-          <ol className="relative rounded-2xl border border-rule/70 bg-paper-surface px-4 py-4 shadow-sm">
-            {filteredChronicle.map((entry, idx) => {
-              const isLast = idx === filteredChronicle.length - 1;
-              const isEquipment = entry.kind === 'equipment';
 
-              return (
-                <li
-                  key={entry.id}
-                  className={`relative flex items-start gap-3.5 ${isLast ? '' : 'pb-5'}`}
-                >
-                  {!isLast && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-[5.5px] top-[16px] w-[1.5px] bg-rule"
-                    />
-                  )}
+          <JapanRouteMap
+            route={route}
+            rowingDistanceTenthsKm={totals.rowingDistanceTenthsKm}
+          />
 
-                  <div className="relative z-10 mt-1 flex h-[12px] w-[12px] shrink-0 items-center justify-center">
-                    {renderChronicleMarker(entry.kind)}
-                  </div>
+          <RouteLine route={route} />
+        </section>
+      )}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <time className="tabular-nums text-[11px] text-ink-tertiary">
-                        {formatDateDots(entry.date)}
-                      </time>
+      {/* Sub-tab 2: 年代記 (4-filter pills + asc/desc sort toggle) */}
+      {activeSubTab === 'chronicle' && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="年代記フィルタ">
+              {CHRONICLE_FILTERS.map((item) => {
+                const active = chronicleFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setChronicleFilter(item.key)}
+                    className={`min-h-[40px] rounded-full px-3 text-[11.5px] font-medium transition-all ${
+                      active
+                        ? item.key === 'equipment'
+                          ? 'bg-cedar text-paper-surface shadow-sm'
+                          : 'bg-navy text-paper-surface shadow-sm'
+                        : 'border border-rule/80 bg-paper-surface text-ink-secondary hover:text-navy'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              id="chronicle-sort-toggle"
+              onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              className="min-h-[40px] shrink-0 rounded-full border border-rule-strong bg-paper-surface px-3 text-[11px] font-medium text-navy transition-colors hover:border-navy"
+            >
+              {sortOrder === 'desc' ? '新しい順' : '古い順'}
+            </button>
+          </div>
+
+          {displayedChronicle.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-7 text-center text-[13px] text-ink-secondary">
+              該当する記録はまだありません。
+            </div>
+          ) : (
+            <ol className="relative rounded-2xl border border-rule/70 bg-paper-surface px-4 py-4 shadow-sm">
+              {displayedChronicle.map((entry, idx) => {
+                const isLast = idx === displayedChronicle.length - 1;
+                const isEquipment = entry.kind === 'equipment';
+
+                return (
+                  <li
+                    key={entry.id}
+                    className={`relative flex items-start gap-3.5 ${isLast ? '' : 'pb-5'}`}
+                  >
+                    {!isLast && (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${getKindPillClass(entry.kind)}`}
-                      >
-                        {entry.label}
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 text-[13px] leading-snug ${
-                        isEquipment
-                          ? 'font-semibold text-cedar-dark'
-                          : entry.kind === 'grade'
-                            ? 'font-semibold text-navy'
-                            : 'font-medium text-ink'
-                      }`}
-                    >
-                      {entry.title}
-                    </p>
-                    {entry.detail && (
-                      <p className="mt-1 text-[11.5px] leading-relaxed text-ink-secondary">
-                        {entry.detail}
-                      </p>
+                        aria-hidden="true"
+                        className="absolute bottom-0 left-[5.5px] top-[16px] w-[1.5px] bg-rule"
+                      />
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+
+                    <div className="relative z-10 mt-1 flex h-[12px] w-[12px] shrink-0 items-center justify-center">
+                      {renderChronicleMarker(entry.kind)}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <time className="tabular-nums text-[11px] text-ink-tertiary">
+                          {formatDateDots(entry.date)}
+                        </time>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${getKindPillClass(entry.kind)}`}
+                        >
+                          {entry.label}
+                        </span>
+                      </div>
+                      <p
+                        className={`mt-1 text-[13px] leading-snug ${
+                          isEquipment
+                            ? 'font-semibold text-cedar-dark'
+                            : entry.kind === 'grade'
+                              ? 'font-semibold text-navy'
+                              : 'font-medium text-ink'
+                        }`}
+                      >
+                        {entry.title}
+                      </p>
+                      {entry.detail && (
+                        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-secondary">
+                          {entry.detail}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      )}
     </div>
   );
 }

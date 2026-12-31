@@ -41,14 +41,14 @@ export const BOATHOUSE_GRADES: readonly BoathouseGrade[] = [
   },
   {
     level: 6,
-    name: '木造トラスの艇庫',
+    name: '木組みの艇庫',
     thresholdKm: 1130,
     thresholdTenthsKm: 11300,
     architecturalNote: '杉材の大梁と高い軒先。水面の風が素直に通り抜ける。',
   },
   {
     level: 7,
-    name: '静謐な名門艇庫',
+    name: '整った木造艇庫',
     thresholdKm: 2000,
     thresholdTenthsKm: 20000,
     architecturalNote: '曇りのない床と整ったオールラック。もう飾るものは何もない。',

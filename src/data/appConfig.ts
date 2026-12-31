@@ -3,8 +3,9 @@ export const APP_CONFIG = {
   appName: '艇庫ログ（仮称）',
   shortName: '艇庫ログ',
   subtitle: 'BOATHOUSE LOGBOOK',
-  version: '0.3.0',
+  version: '0.4.0',
   storageKey: 'boathouse_log_save_v1',
+  skyPreferenceKey: 'boathouse_log_sky_pref_v1',
   backupPrefix: 'TEIKO1',
   maxContainerWidthPx: 430,
 } as const;

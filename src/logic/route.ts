@@ -1,5 +1,6 @@
 import { ROUTE_STOPS } from '../data/route';
-import type { RouteStop } from '../types/domain';
+import type { BoathouseGrade, RouteStop } from '../types/domain';
+import { getBoathouseGrade } from './boathouse';
 import { formatTenthsKm } from './format';
 
 export type RouteStopState = 'reached' | 'current' | 'upcoming';
@@ -20,6 +21,17 @@ export interface RouteStatus {
   overtimeDistanceTenthsKm: number;
   statusLine: string;
   stops: RouteStopWithState[];
+}
+
+export type SaveTrigger = 'create' | 'edit' | 'delete' | 'restore';
+
+export interface RouteArrivalEvent {
+  arrivedStop: RouteStop;
+  totalStops: number;
+  passedCount: number;
+  cumulativeRowingTenthsKm: number;
+  arrivedDate: string;
+  upgradedGrade: BoathouseGrade | null;
 }
 
 export function getRouteStatus(rowingDistanceTenthsKm: number): RouteStatus {
@@ -89,5 +101,44 @@ export function getRouteStatus(rowingDistanceTenthsKm: number): RouteStatus {
     overtimeDistanceTenthsKm,
     statusLine,
     stops,
+  };
+}
+
+/**
+ * Detect whether a newly saved log reached a new pilgrimage stop.
+ * Strictly returns null on edit, delete, restore, or when no new stop is reached.
+ */
+export function detectNewRouteArrival(params: {
+  trigger: SaveTrigger;
+  prevRowingTenthsKm: number;
+  nextRowingTenthsKm: number;
+  arrivedDate: string;
+}): RouteArrivalEvent | null {
+  if (params.trigger !== 'create') {
+    return null;
+  }
+  const prevSafe = Math.max(0, Math.floor(params.prevRowingTenthsKm));
+  const nextSafe = Math.max(0, Math.floor(params.nextRowingTenthsKm));
+  if (nextSafe <= prevSafe) {
+    return null;
+  }
+
+  const prevStop = getRouteStatus(prevSafe).currentStop;
+  const nextStop = getRouteStatus(nextSafe).currentStop;
+  if (nextStop.index <= prevStop.index) {
+    return null;
+  }
+
+  const prevGrade = getBoathouseGrade(prevSafe);
+  const nextGrade = getBoathouseGrade(nextSafe);
+  const upgradedGrade = nextGrade.level > prevGrade.level ? nextGrade : null;
+
+  return {
+    arrivedStop: nextStop,
+    totalStops: ROUTE_STOPS.length,
+    passedCount: nextStop.index - prevStop.index,
+    cumulativeRowingTenthsKm: nextSafe,
+    arrivedDate: params.arrivedDate,
+    upgradedGrade,
   };
 }

@@ -3,6 +3,7 @@ import { BARGAIN_UNIQUES } from '../../data/bargains';
 import { STANDARD_EQUIPMENT } from '../../data/equipment';
 import type { BargainOffer, BargainSlotState } from '../../logic/bargain';
 import {
+  EQUIP_SLOT_LABELS,
   EQUIP_SLOT_SHORT_LABELS,
   isItemEquipped,
 } from '../../logic/equip';
@@ -13,8 +14,9 @@ import {
   type EquippedSlots,
   type PurchaseRecord,
 } from '../../types/domain';
+import { ModalSheet } from '../layout/ModalSheet';
 
-type EquipmentFilter = 'all' | 'owned' | 'equippable';
+type EquipmentFilter = 'exchange' | 'decorate' | 'owned';
 
 interface DisplayItem {
   id: string;
@@ -39,9 +41,9 @@ interface EquipmentTabProps {
 }
 
 const FILTER_TABS: readonly { key: EquipmentFilter; label: string }[] = [
-  { key: 'all', label: 'すべて' },
-  { key: 'owned', label: '購入済み' },
-  { key: 'equippable', label: '飾れる備品' },
+  { key: 'exchange', label: '交換' },
+  { key: 'decorate', label: '飾る' },
+  { key: 'owned', label: '所有済' },
 ];
 
 export function EquipmentTab({
@@ -53,7 +55,8 @@ export function EquipmentTab({
   onBuyStandard,
   onToggleEquip,
 }: EquipmentTabProps) {
-  const [filter, setFilter] = useState<EquipmentFilter>('all');
+  const [filter, setFilter] = useState<EquipmentFilter>('exchange');
+  const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const ownedIds = new Set(purchases.map((p) => p.itemId));
 
   // Standard catalog + owned one-of-a-kind bargains (no X/15 denominator)
@@ -83,62 +86,70 @@ export function EquipmentTab({
   ];
 
   const filteredItems = catalogItems.filter((item) => {
-    if (filter === 'owned') return item.owned;
-    if (filter === 'equippable') return item.equipSlot !== undefined;
-    return true;
+    if (filter === 'exchange') return !item.owned && !item.isUnique;
+    if (filter === 'decorate') return item.owned && item.equipSlot !== undefined;
+    return item.owned;
   });
 
-  function resolveItemName(itemId: string | null): string | null {
+  const detailItem = detailItemId
+    ? catalogItems.find((i) => i.id === detailItemId && i.owned) ?? null
+    : null;
+
+  function resolveItem(itemId: string | null): DisplayItem | null {
     if (!itemId) return null;
-    const found = catalogItems.find((i) => i.id === itemId);
-    return found?.name ?? null;
+    return catalogItems.find((i) => i.id === itemId && i.owned) ?? null;
   }
 
   return (
     <div className="space-y-5">
-      {/* Top compact 3-slot summary showing what is currently displayed in the boathouse */}
+      {/* Top 3-slot summary showing what is currently displayed (2-line wrap, tappable for detail) */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
           <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
             現在飾っている備品
           </h2>
-          <span className="text-[10px] text-ink-tertiary">艇庫に反映</span>
+          <span className="text-[10px] text-ink-tertiary">タップで詳細</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {EQUIP_SLOTS.map((slot) => {
-            const name = resolveItemName(equippedSlots[slot]);
+            const equippedItem = resolveItem(equippedSlots[slot]);
             return (
-              <div
+              <button
                 key={slot}
-                className={`rounded-xl border px-3 py-2.5 shadow-sm transition-colors ${
-                  name
-                    ? 'border-cedar/40 bg-paper-surface'
-                    : 'border-rule/70 bg-paper-surface/75'
+                type="button"
+                disabled={!equippedItem}
+                onClick={() => {
+                  if (equippedItem) setDetailItemId(equippedItem.id);
+                }}
+                className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border px-2.5 py-2.5 text-left shadow-sm transition-colors ${
+                  equippedItem
+                    ? 'border-cedar/45 bg-paper-surface hover:border-cedar'
+                    : 'cursor-default border-rule/70 bg-paper-surface/75'
                 }`}
               >
                 <span
                   className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                    name
+                    equippedItem
                       ? 'bg-cedar-tint text-cedar-dark'
                       : 'bg-paper-subtle text-ink-tertiary'
                   }`}
                 >
                   {EQUIP_SLOT_SHORT_LABELS[slot]}
                 </span>
-                <p
-                  className={`mt-1.5 truncate text-[12px] ${
-                    name ? 'font-semibold text-navy' : 'text-ink-tertiary'
+                <span
+                  className={`mt-1.5 line-clamp-2 w-full break-words text-[11.5px] leading-snug ${
+                    equippedItem ? 'font-semibold text-navy' : 'text-ink-tertiary'
                   }`}
                 >
-                  {name ?? '未設置'}
-                </p>
-              </div>
+                  {equippedItem ? equippedItem.name : '未設置'}
+                </span>
+              </button>
             );
           })}
         </div>
       </section>
 
-      {/* Single-slot Bargain section */}
+      {/* Single-slot Bargain section (clean & minimal when unpurchased; flavor text unlocks on purchase) */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
           <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">掘り出し物</h2>
@@ -170,14 +181,6 @@ export function EquipmentTab({
               </div>
             </div>
 
-            <p className="mt-2 text-[13px] leading-relaxed text-ink-secondary">
-              {bargainState.offer.description}
-            </p>
-
-            <div className="mt-3 rounded-xl bg-paper-subtle/80 px-3.5 py-2 text-[12px] text-ink">
-              {bargainState.offer.chalkboardNote}
-            </div>
-
             <div className="mt-3.5">
               {availablePoints >= bargainState.offer.price ? (
                 <button
@@ -202,24 +205,19 @@ export function EquipmentTab({
         )}
 
         {bargainState.status === 'claimed' && (
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-4 text-[13px] text-ink-secondary shadow-sm">
-            <p className="font-medium text-navy">
-              「{bargainState.claimedItemName}」を据え付け済み
-            </p>
-            <p className="tabular-nums mt-0.5 text-[12px] text-ink-tertiary">
-              次回まであと {bargainState.savesUntilNextRotation} 回
-            </p>
+          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 text-[13px] text-navy shadow-sm">
+            「{bargainState.claimedItemName}」を据え付け済み
           </div>
         )}
 
         {bargainState.status === 'all_owned' && (
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-4 text-[13px] text-ink-secondary shadow-sm">
+          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 text-[13px] text-ink-secondary shadow-sm">
             艇庫の備品はすべて整いました。
           </div>
         )}
       </section>
 
-      {/* Pill filter tabs + Catalog cards */}
+      {/* 3-role pill filter tabs: 交換 / 飾る / 所有済 */}
       <section className="space-y-3">
         <div className="flex gap-1.5" role="tablist" aria-label="備品フィルタ">
           {FILTER_TABS.map((tab) => {
@@ -244,8 +242,12 @@ export function EquipmentTab({
         </div>
 
         {filteredItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-7 text-center text-[12px] text-ink-secondary">
-            該当する備品がまだありません。
+          <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-7 text-center text-[12.5px] text-ink-secondary">
+            {filter === 'exchange'
+              ? '定番カタログの備品はすべて交換済みです。'
+              : filter === 'decorate'
+                ? '飾れる備品をまだ所有していません。'
+                : 'まだ備品を所有していません。'}
           </div>
         ) : (
           <ul className="space-y-2.5">
@@ -253,83 +255,184 @@ export function EquipmentTab({
               const equipped = isItemEquipped(equippedSlots, item.id);
               const canAfford = availablePoints >= item.price;
 
+              // Role 1: 交換 (unpurchased standard equipment — minimal: name, tag, price, button)
+              if (filter === 'exchange') {
+                return (
+                  <li
+                    key={item.id}
+                    className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
+                            {item.badge}
+                          </span>
+                          {item.equipSlot && (
+                            <span className="rounded-full border border-cedar/30 bg-cedar-tint/60 px-2 py-0.5 text-[10px] font-medium text-cedar-dark">
+                              {EQUIP_SLOT_SHORT_LABELS[item.equipSlot]}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="tabular-nums text-[14px] font-semibold text-cedar-dark">
+                          {formatPoints(item.price)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => onBuyStandard(item.id, item.price)}
+                          className={`min-h-[44px] min-w-[74px] rounded-xl px-3 text-[12px] font-medium transition-colors ${
+                            canAfford
+                              ? 'bg-navy text-paper-surface shadow-sm hover:bg-navy-deep'
+                              : 'cursor-not-allowed bg-paper-subtle text-ink-tertiary'
+                          }`}
+                        >
+                          {canAfford ? '交換' : '不足'}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              }
+
+              // Role 2: 飾る (owned equippable items — minimal: name, slot tag, equip toggle; tap row for story)
+              if (filter === 'decorate') {
+                return (
+                  <li
+                    key={item.id}
+                    className={`rounded-2xl border shadow-sm transition-colors ${
+                      equipped
+                        ? 'border-cedar/50 bg-cedar-tint/25'
+                        : 'border-rule/70 bg-paper-surface'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setDetailItemId(item.id)}
+                        className="min-h-[44px] min-w-0 flex-1 text-left"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          {item.equipSlot && (
+                            <span className="rounded-full border border-cedar/30 bg-cedar-tint/60 px-2 py-0.5 text-[10px] font-medium text-cedar-dark">
+                              {EQUIP_SLOT_SHORT_LABELS[item.equipSlot]}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleEquip(item.id)}
+                        aria-pressed={equipped}
+                        className={`min-h-[44px] min-w-[92px] shrink-0 rounded-xl px-3 text-[12px] font-semibold transition-all ${
+                          equipped
+                            ? 'bg-cedar text-paper-surface shadow-sm hover:bg-cedar-dark'
+                            : 'border border-navy bg-paper-surface text-navy hover:bg-navy-tint/60'
+                        }`}
+                      >
+                        {equipped ? '飾り中' : '艇庫に飾る'}
+                      </button>
+                    </div>
+                  </li>
+                );
+              }
+
+              // Role 3: 所有済 (all owned items — minimal row; tap to read flavor text & chalkboard note)
               return (
                 <li
                   key={item.id}
-                  className={`rounded-2xl border p-4 shadow-sm transition-colors ${
+                  className={`overflow-hidden rounded-2xl border shadow-sm transition-colors ${
                     equipped
-                      ? 'border-cedar/50 bg-cedar-tint/25'
+                      ? 'border-cedar/45 bg-cedar-tint/20'
                       : 'border-rule/70 bg-paper-surface'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setDetailItemId(item.id)}
+                    className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-paper-subtle/50"
+                  >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
-                          {item.badge}
-                        </span>
-                        {item.equipSlot && (
-                          <span className="rounded-full border border-cedar/30 bg-cedar-tint/60 px-2 py-0.5 text-[10px] font-medium text-cedar-dark">
-                            {EQUIP_SLOT_SHORT_LABELS[item.equipSlot]}
-                          </span>
-                        )}
-                        {item.owned && !equipped && (
-                          <span className="rounded-full bg-navy-tint px-2 py-0.5 text-[10px] font-medium text-navy">
-                            所有済
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-1.5 text-[14px] font-semibold text-navy">{item.name}</h3>
-                      <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">
-                        {item.description}
-                      </p>
+                      <span className="inline-block rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
+                        {item.badge}
+                      </span>
+                      <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
                     </div>
 
-                    <div className="shrink-0 text-right">
-                      {!item.owned ? (
-                        <>
-                          <span className="tabular-nums block text-[14px] font-semibold text-cedar-dark">
-                            {formatPoints(item.price)}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!canAfford}
-                            onClick={() => onBuyStandard(item.id, item.price)}
-                            className={`mt-2 min-h-[44px] min-w-[82px] rounded-xl px-3 text-[12px] font-medium transition-colors ${
-                              canAfford
-                                ? 'bg-navy text-paper-surface shadow-sm hover:bg-navy-deep'
-                                : 'cursor-not-allowed bg-paper-subtle text-ink-tertiary'
-                            }`}
-                          >
-                            {canAfford ? '交換' : '不足'}
-                          </button>
-                        </>
-                      ) : item.equipSlot ? (
-                        <button
-                          type="button"
-                          onClick={() => onToggleEquip(item.id)}
-                          aria-pressed={equipped}
-                          className={`min-h-[44px] min-w-[92px] rounded-xl px-3 text-[12px] font-semibold transition-all ${
-                            equipped
-                              ? 'bg-cedar text-paper-surface shadow-sm hover:bg-cedar-dark'
-                              : 'border border-navy bg-paper-surface text-navy hover:bg-navy-tint/60'
-                          }`}
-                        >
-                          {equipped ? '飾り中' : '艇庫に飾る'}
-                        </button>
-                      ) : (
-                        <span className="inline-block rounded-full bg-paper-subtle px-2.5 py-1 text-[11px] text-ink-tertiary">
-                          据付済
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                        equipped
+                          ? 'bg-cedar text-paper-surface'
+                          : 'bg-navy-tint text-navy'
+                      }`}
+                    >
+                      {equipped ? '飾り中' : '据付済'}
+                    </span>
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+
+      {/* Owned equipment detail modal (flavor text + chalkboard note + equip toggle) */}
+      <ModalSheet
+        open={detailItem !== null}
+        title={detailItem?.name ?? ''}
+        subtitle={detailItem?.badge}
+        onClose={() => setDetailItemId(null)}
+      >
+        {detailItem && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-paper-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+                {detailItem.badge}
+              </span>
+              {detailItem.equipSlot && (
+                <span className="rounded-full border border-cedar/35 bg-cedar-tint px-2.5 py-0.5 text-[11px] font-medium text-cedar-dark">
+                  枠：{EQUIP_SLOT_LABELS[detailItem.equipSlot]}
+                </span>
+              )}
+            </div>
+
+            <p className="rounded-2xl border border-rule/70 bg-paper-surface p-4 text-[13.5px] leading-relaxed text-ink shadow-sm">
+              {detailItem.description}
+            </p>
+
+            <div className="rounded-xl border border-cedar/25 bg-cedar-tint/45 px-4 py-3">
+              <p className="text-[10px] font-medium tracking-[0.1em] text-cedar-dark">
+                黒板のメモ
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-ink">
+                {detailItem.chalkboardNote}
+              </p>
+            </div>
+
+            {detailItem.equipSlot && (
+              <button
+                type="button"
+                onClick={() => onToggleEquip(detailItem.id)}
+                className={`min-h-[46px] w-full rounded-xl px-4 text-[13px] font-semibold transition-colors ${
+                  isItemEquipped(equippedSlots, detailItem.id)
+                    ? 'border border-cedar bg-paper-surface text-cedar-dark hover:bg-cedar-tint/60'
+                    : 'bg-navy text-paper-surface shadow-sm hover:bg-navy-deep'
+                }`}
+              >
+                {isItemEquipped(equippedSlots, detailItem.id)
+                  ? '飾りを外す'
+                  : '艇庫に飾る'}
+              </button>
+            )}
+          </div>
+        )}
+      </ModalSheet>
     </div>
   );
 }

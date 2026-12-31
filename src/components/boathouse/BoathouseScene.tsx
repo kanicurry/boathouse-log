@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { SkyPreference } from '../../storage/preferences';
 import type { BoathouseGrade, EquippedSlots } from '../../types/domain';
 
 type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
@@ -102,6 +103,8 @@ export function resolveTimeOfDay(hour: number): TimeOfDay {
 export interface BoathouseSceneProps {
   grade: BoathouseGrade;
   equippedSlots?: EquippedSlots;
+  /** Optional user-selected sky override ('auto' follows device clock). */
+  skyPreference?: SkyPreference;
   /** Optional hour (0-23) override for deterministic preview/testing. Defaults to device clock. */
   hour?: number;
   /** Extension slot so SVG can be swapped for illustrated artwork in future versions. */
@@ -115,11 +118,13 @@ export interface BoathouseSceneProps {
 export function BoathouseScene({
   grade,
   equippedSlots,
+  skyPreference = 'auto',
   hour,
   artworkOverride,
 }: BoathouseSceneProps) {
   const resolvedHour = hour ?? new Date().getHours();
-  const timeOfDay = resolveTimeOfDay(resolvedHour);
+  const timeOfDay: TimeOfDay =
+    skyPreference !== 'auto' ? skyPreference : resolveTimeOfDay(resolvedHour);
   const theme = SKY_THEMES[timeOfDay];
 
   if (artworkOverride) {

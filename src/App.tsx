@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoathouseTab } from './components/boathouse/BoathouseTab';
 import { EquipmentTab } from './components/equipment/EquipmentTab';
 import { AppShell } from './components/layout/AppShell';
+import { ArrivalModal } from './components/modals/ArrivalModal';
 import { GuideModal } from './components/modals/GuideModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { RecordTab, type LogDraft } from './components/record/RecordTab';
-import { TimelineTab } from './components/timeline/TimelineTab';
+import { TimelineTab, type TimelineSubTab } from './components/timeline/TimelineTab';
 import { APP_CONFIG } from './data/appConfig';
 import { STANDARD_EQUIPMENT } from './data/equipment';
 import { findCatalogItemName, getBargainSlotState, type BargainOffer } from './logic/bargain';
@@ -14,7 +15,16 @@ import { buildChronicle, getHomeHeadlineNote } from './logic/chronicle';
 import { isItemEquipped, toggleEquippedItem } from './logic/equip';
 import { formatPoints, getTodayDateString } from './logic/format';
 import { calculateLogPoints, calculateTotals } from './logic/points';
-import { getRouteStatus } from './logic/route';
+import {
+  detectNewRouteArrival,
+  getRouteStatus,
+  type RouteArrivalEvent,
+} from './logic/route';
+import {
+  loadSkyPreference,
+  persistSkyPreference,
+  type SkyPreference,
+} from './storage/preferences';
 import { loadSaveData, persistSaveData } from './storage/repository';
 import type { SaveData, TabKey, TrainingLog } from './types/domain';
 
@@ -27,9 +37,12 @@ function createLogId(): string {
 
 export function App() {
   const [saveData, setSaveData] = useState<SaveData>(() => loadSaveData());
+  const [skyPreference, setSkyPreference] = useState<SkyPreference>(() => loadSkyPreference());
   const [activeTab, setActiveTab] = useState<TabKey>('boathouse');
+  const [timelineSubTab, setTimelineSubTab] = useState<TimelineSubTab>('map');
   const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [arrivalEvent, setArrivalEvent] = useState<RouteArrivalEvent | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -40,6 +53,10 @@ export function App() {
   useEffect(() => {
     persistSaveData(saveData);
   }, [saveData]);
+
+  useEffect(() => {
+    persistSkyPreference(skyPreference);
+  }, [skyPreference]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -114,6 +131,7 @@ export function App() {
       createdAt: new Date().toISOString(),
     };
     const gained = calculateLogPoints(newLog.category, newLog.distanceTenthsKm);
+    const prevRowingTenthsKm = totals.rowingDistanceTenthsKm;
     const prevLevel = boathouse.grade.level;
 
     const nextLogs = [newLog, ...saveData.logs];
@@ -124,13 +142,22 @@ export function App() {
       saveData.createdAt,
     );
 
+    const arrival = detectNewRouteArrival({
+      trigger: 'create',
+      prevRowingTenthsKm,
+      nextRowingTenthsKm: nextTotals.rowingDistanceTenthsKm,
+      arrivedDate: draft.date,
+    });
+
     setSaveData((prev) => ({
       ...prev,
       logSaveCount: prev.logSaveCount + 1,
       logs: [newLog, ...prev.logs],
     }));
 
-    if (nextBoathouse.grade.level > prevLevel) {
+    if (arrival) {
+      setArrivalEvent(arrival);
+    } else if (nextBoathouse.grade.level > prevLevel) {
       showToast(
         `記録を保存しました（+${formatPoints(gained)}）— 艇庫が「${nextBoathouse.grade.name}」へ。`,
       );
@@ -230,6 +257,13 @@ export function App() {
     showToast('バックアップからデータを復元しました。');
   }
 
+  function handleOpenMapFromArrival() {
+    setArrivalEvent(null);
+    setTimelineSubTab('map');
+    setActiveTab('timeline');
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <>
       <AppShell
@@ -245,6 +279,7 @@ export function App() {
             boathouse={boathouse}
             route={route}
             equippedSlots={saveData.equippedSlots}
+            skyPreference={skyPreference}
             headlineNote={headlineNote}
             monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
             ownedEquipmentCount={saveData.purchases.length}
@@ -275,7 +310,13 @@ export function App() {
         )}
 
         {activeTab === 'timeline' && (
-          <TimelineTab totals={totals} route={route} chronicle={chronicle} />
+          <TimelineTab
+            totals={totals}
+            route={route}
+            chronicle={chronicle}
+            activeSubTab={timelineSubTab}
+            onChangeSubTab={setTimelineSubTab}
+          />
         )}
       </AppShell>
 
@@ -284,9 +325,17 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        skyPreference={skyPreference}
+        onChangeSkyPreference={setSkyPreference}
         saveData={saveData}
         onRestoreSaveData={handleRestoreSaveData}
         onNotify={showToast}
+      />
+
+      <ArrivalModal
+        arrival={arrivalEvent}
+        onClose={() => setArrivalEvent(null)}
+        onViewMap={handleOpenMapFromArrival}
       />
     </>
   );

@@ -34,7 +34,8 @@ describe('boathouse 7-stage progression', () => {
     ];
     const status = getBoathouseStatus(35000, logs, undefined, '2026-05-01');
     expect(status.grade.level).toBe(7);
-    expect(status.grade.name).toBe('静謐な名門艇庫');
+    expect(status.grade.name).toBe('整った木造艇庫');
+    expect(getBoathouseGrade(11300).name).toBe('木組みの艇庫');
     expect(status.nextGrade).toBeNull();
     expect(status.isCompleted).toBe(true);
     expect(status.overtimeDistanceTenthsKm).toBe(15000); // +1,500km

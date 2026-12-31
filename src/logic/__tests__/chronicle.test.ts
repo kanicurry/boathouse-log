@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildChronicle, filterChronicle } from '../chronicle';
+import { buildChronicle, filterChronicle, sortChronicle } from '../chronicle';
 import type { PurchaseRecord, TrainingLog } from '../../types/domain';
 
-describe('boathouse chronicle derivation and filtering', () => {
+describe('boathouse chronicle derivation, filtering, and sorting', () => {
   const logs: TrainingLog[] = [
     {
       id: '1',
@@ -58,5 +58,20 @@ describe('boathouse chronicle derivation and filtering', () => {
     const equipmentOnly = filterChronicle(entries, 'equipment');
     expect(equipmentOnly).toHaveLength(1);
     expect(equipmentOnly[0]?.kind).toBe('equipment');
+  });
+
+  it('switches cleanly between newest-first (desc) and oldest-first (asc) chronological order', () => {
+    const entries = buildChronicle(logs, purchases);
+    const desc = sortChronicle(entries, 'desc');
+    const asc = sortChronicle(entries, 'asc');
+
+    expect(desc[0]?.date).toBe('2026-04-10');
+    expect(desc[desc.length - 1]?.date).toBe('2026-04-01');
+
+    expect(asc[0]?.date).toBe('2026-04-01');
+    expect(asc[asc.length - 1]?.date).toBe('2026-04-10');
+
+    // Exact reverse order across all entries
+    expect(asc.map((e) => e.id)).toEqual([...desc].reverse().map((e) => e.id));
   });
 });
