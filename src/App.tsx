@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoathouseTab } from './components/boathouse/BoathouseTab';
 import { EquipmentTab } from './components/equipment/EquipmentTab';
 import { AppShell } from './components/layout/AppShell';
+import { GuideModal } from './components/modals/GuideModal';
+import { SettingsModal } from './components/modals/SettingsModal';
 import { RecordTab, type LogDraft } from './components/record/RecordTab';
 import { TimelineTab } from './components/timeline/TimelineTab';
 import { APP_CONFIG } from './data/appConfig';
 import { STANDARD_EQUIPMENT } from './data/equipment';
-import { getBargainSlotState, type BargainOffer } from './logic/bargain';
+import { findCatalogItemName, getBargainSlotState, type BargainOffer } from './logic/bargain';
 import { getBoathouseStatus } from './logic/boathouse';
 import { buildChronicle, getHomeHeadlineNote } from './logic/chronicle';
+import { isItemEquipped, toggleEquippedItem } from './logic/equip';
 import { formatPoints, getTodayDateString } from './logic/format';
 import { calculateLogPoints, calculateTotals } from './logic/points';
 import { getRouteStatus } from './logic/route';
@@ -25,6 +28,8 @@ function createLogId(): string {
 export function App() {
   const [saveData, setSaveData] = useState<SaveData>(() => loadSaveData());
   const [activeTab, setActiveTab] = useState<TabKey>('boathouse');
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -200,60 +205,91 @@ export function App() {
     showToast(`「${item?.name ?? itemId}」を艇庫に据え付けました。`);
   }
 
+  function handleToggleEquip(itemId: string) {
+    const ownedIds = new Set(saveData.purchases.map((p) => p.itemId));
+    if (!ownedIds.has(itemId)) return;
+
+    const wasEquipped = isItemEquipped(saveData.equippedSlots, itemId);
+    const nextSlots = toggleEquippedItem(saveData.equippedSlots, itemId, ownedIds);
+    const itemName = findCatalogItemName(itemId);
+
+    setSaveData((prev) => ({
+      ...prev,
+      equippedSlots: nextSlots,
+    }));
+
+    showToast(
+      wasEquipped
+        ? `「${itemName}」の飾りを外しました。`
+        : `「${itemName}」を艇庫に飾りました。`,
+    );
+  }
+
   function handleRestoreSaveData(restored: SaveData) {
     setSaveData(restored);
     showToast('バックアップからデータを復元しました。');
   }
 
   return (
-    <AppShell
-      activeTab={activeTab}
-      availablePoints={totals.availablePoints}
-      onSelectTab={handleSelectTab}
-      toastMessage={toastMessage}
-    >
-      {activeTab === 'boathouse' && (
-        <BoathouseTab
-          boathouse={boathouse}
-          route={route}
-          headlineNote={headlineNote}
-          monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
-          ownedEquipmentCount={saveData.purchases.length}
-          onGoToRecord={() => handleSelectTab('record')}
-        />
-      )}
+    <>
+      <AppShell
+        activeTab={activeTab}
+        availablePoints={totals.availablePoints}
+        onSelectTab={handleSelectTab}
+        onOpenGuide={() => setGuideOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        toastMessage={toastMessage}
+      >
+        {activeTab === 'boathouse' && (
+          <BoathouseTab
+            boathouse={boathouse}
+            route={route}
+            equippedSlots={saveData.equippedSlots}
+            headlineNote={headlineNote}
+            monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
+            ownedEquipmentCount={saveData.purchases.length}
+            onGoToRecord={() => handleSelectTab('record')}
+          />
+        )}
 
-      {activeTab === 'record' && (
-        <RecordTab
-          logs={saveData.logs}
-          purchases={saveData.purchases}
-          onSaveNewLog={handleSaveNewLog}
-          onUpdateLog={handleUpdateLog}
-          onDeleteLog={handleDeleteLog}
-        />
-      )}
+        {activeTab === 'record' && (
+          <RecordTab
+            logs={saveData.logs}
+            purchases={saveData.purchases}
+            onSaveNewLog={handleSaveNewLog}
+            onUpdateLog={handleUpdateLog}
+            onDeleteLog={handleDeleteLog}
+          />
+        )}
 
-      {activeTab === 'equipment' && (
-        <EquipmentTab
-          availablePoints={totals.availablePoints}
-          bargainState={bargainState}
-          purchases={saveData.purchases}
-          onBuyBargain={handleBuyBargain}
-          onBuyStandard={handleBuyStandard}
-        />
-      )}
+        {activeTab === 'equipment' && (
+          <EquipmentTab
+            availablePoints={totals.availablePoints}
+            bargainState={bargainState}
+            purchases={saveData.purchases}
+            equippedSlots={saveData.equippedSlots}
+            onBuyBargain={handleBuyBargain}
+            onBuyStandard={handleBuyStandard}
+            onToggleEquip={handleToggleEquip}
+          />
+        )}
 
-      {activeTab === 'timeline' && (
-        <TimelineTab
-          totals={totals}
-          route={route}
-          chronicle={chronicle}
-          saveData={saveData}
-          onRestoreSaveData={handleRestoreSaveData}
-          onNotify={showToast}
-        />
-      )}
-    </AppShell>
+        {activeTab === 'timeline' && (
+          <TimelineTab totals={totals} route={route} chronicle={chronicle} />
+        )}
+      </AppShell>
+
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        saveData={saveData}
+        onRestoreSaveData={handleRestoreSaveData}
+        onNotify={showToast}
+      />
+    </>
   );
 }
+
 export default App;

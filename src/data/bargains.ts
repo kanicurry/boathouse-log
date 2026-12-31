@@ -19,6 +19,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     price: 340,
     description: '下町の材木屋で見つけた古い檜の端材を、壁掛け用に挽き直したもの。',
     chalkboardNote: '古いニスを落としたら、きれいな木目が出た。',
+    equipSlot: 'oar',
   },
   {
     id: 'uniq-shinanogawa-thermometer',
@@ -27,6 +28,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     price: 310,
     description: '冬の北陸遠征で見つけた無骨な壁掛け温度計。気温と水温の目安に。',
     chalkboardNote: '息が白い朝ほど、川面は澄んでいる。',
+    equipSlot: 'fixture',
   },
   {
     id: 'uniq-teganuma-broom',
@@ -43,6 +45,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     price: 490,
     description: '湖霧の濃い地域で使われていた厚手ガラスの船舶ランプ。',
     chalkboardNote: '夕凪の時間に点けると、軒下の影が長い。',
+    equipSlot: 'fixture',
   },
   {
     id: 'uniq-inawashiro-wool-blanket',
@@ -91,6 +94,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     price: 270,
     description: '水に濡れても固くなりにくい細身の組紐。桟橋の予備として常備。',
     chalkboardNote: 'もやい結びが素直に解ける。',
+    equipSlot: 'boat',
   },
   {
     id: 'uniq-tonegawa-stopwatch-hook',
@@ -123,6 +127,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     price: 460,
     description: '満潮と干潮の時刻を書き留める、細長い杉板の壁掛けボード。',
     chalkboardNote: '流れを読むのも、漕ぐうちの一つ。',
+    equipSlot: 'fixture',
   },
 ] as const;
 

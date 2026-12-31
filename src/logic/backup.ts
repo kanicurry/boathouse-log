@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { APP_CONFIG } from '../data/appConfig';
 import { SaveDataSchema, type SaveData } from '../types/domain';
+import { sanitizeEquippedSlots } from './equip';
 import { calculateTotals } from './points';
 
 export interface BackupPreview {
@@ -205,9 +206,15 @@ export function parseBackupJson(rawJson: string): BackupParseResult {
     };
   }
 
+  const ownedIds = new Set(result.data.purchases.map((p) => p.itemId));
+  const sanitizedData: SaveData = {
+    ...result.data,
+    equippedSlots: sanitizeEquippedSlots(result.data.equippedSlots, ownedIds),
+  };
+
   return {
     ok: true,
-    data: result.data,
-    preview: buildBackupPreview(result.data),
+    data: sanitizedData,
+    preview: buildBackupPreview(sanitizedData),
   };
 }

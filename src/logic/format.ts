@@ -44,6 +44,37 @@ export function parseKmInputToTenths(raw: string): number | null {
   return tenths;
 }
 
+/**
+ * Apply an additive distance increment (e.g. +1, +2, +5, +10, -1 km) to a raw km input string.
+ * Uses integer 0.1km arithmetic to avoid floating-point drift, clamps to max 100.0km,
+ * and returns empty string when decremented to 0 or below.
+ */
+export function adjustDistanceInput(currentRaw: string, deltaKm: number): string {
+  const normalized = currentRaw
+    .trim()
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/．/g, '.');
+
+  let currentTenths = 0;
+  if (/^\d+(\.\d)?$/.test(normalized)) {
+    const parts = normalized.split('.');
+    const whole = Number.parseInt(parts[0] ?? '0', 10);
+    const frac = parts[1] ? Number.parseInt(parts[1], 10) : 0;
+    currentTenths = whole * 10 + frac;
+  }
+
+  const deltaTenths = Math.round(deltaKm * 10);
+  const nextTenths = Math.min(DISTANCE_LIMITS.maxTenthsKm, currentTenths + deltaTenths);
+
+  if (nextTenths <= 0) {
+    return '';
+  }
+
+  const whole = Math.floor(nextTenths / 10);
+  const frac = nextTenths % 10;
+  return frac === 0 ? String(whole) : `${whole}.${frac}`;
+}
+
 export function getTodayDateString(now: Date = new Date()): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');

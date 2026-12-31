@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseKmInputToTenths } from '../format';
+import { adjustDistanceInput, parseKmInputToTenths } from '../format';
 import {
   calculateLogPoints,
   calculateTotals,
@@ -108,5 +108,29 @@ describe('points calculation and log-derived aggregation', () => {
     expect(parseKmInputToTenths('100.1')).toBeNull();
     expect(parseKmInputToTenths('5.25')).toBeNull();
     expect(parseKmInputToTenths('-3')).toBeNull();
+  });
+
+  it('adds and subtracts distance increments accurately with upper clamping and zero clearing', () => {
+    // 10 + 5 + 1 = 16km
+    let val = '';
+    val = adjustDistanceInput(val, 10);
+    expect(val).toBe('10');
+    val = adjustDistanceInput(val, 5);
+    expect(val).toBe('15');
+    val = adjustDistanceInput(val, 1);
+    expect(val).toBe('16');
+    val = adjustDistanceInput(val, -1);
+    expect(val).toBe('15');
+
+    // Preserves decimal precision without floating-point drift
+    expect(adjustDistanceInput('2.5', 1)).toBe('3.5');
+    expect(adjustDistanceInput('2.5', 2)).toBe('4.5');
+    expect(adjustDistanceInput('2.5', -1)).toBe('1.5');
+    expect(adjustDistanceInput('0.5', -1)).toBe('');
+    expect(adjustDistanceInput('', -1)).toBe('');
+
+    // Full-width input and 100km upper clamp
+    expect(adjustDistanceInput('１０', 2)).toBe('12');
+    expect(adjustDistanceInput('95', 10)).toBe('100');
   });
 });

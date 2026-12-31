@@ -5,7 +5,9 @@ import type { TabKey } from '../../types/domain';
 import {
   BoathouseTabIcon,
   EquipmentTabIcon,
+  HelpIcon,
   RecordTabIcon,
+  SettingsIcon,
   TimelineTabIcon,
 } from '../icons/MinimalIcons';
 
@@ -13,6 +15,8 @@ interface AppShellProps {
   activeTab: TabKey;
   availablePoints: number;
   onSelectTab: (tab: TabKey) => void;
+  onOpenGuide: () => void;
+  onOpenSettings: () => void;
   toastMessage: string | null;
   children: ReactNode;
 }
@@ -41,30 +45,52 @@ export function AppShell({
   activeTab,
   availablePoints,
   onSelectTab,
+  onOpenGuide,
+  onOpenSettings,
   toastMessage,
   children,
 }: AppShellProps) {
   return (
     <div className="min-h-dvh w-full bg-[#EAE5DA]">
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col border-x border-rule bg-paper shadow-[0_0_0_1px_rgba(27,45,66,0.03)]">
-        {/* Quiet top editorial header */}
-        <header className="safe-top sticky top-0 z-20 border-b border-rule bg-paper/95 px-4 pb-2.5 backdrop-blur-sm">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <h1 className="text-[15px] font-semibold tracking-[0.06em] text-navy">
+        {/* Quiet top editorial header with ? and Settings buttons */}
+        <header className="safe-top sticky top-0 z-20 border-b border-rule bg-paper/95 px-4 pb-2 backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="truncate text-[15px] font-semibold tracking-[0.06em] text-navy">
                 {APP_CONFIG.appName}
               </h1>
-              <p className="text-[10px] tracking-[0.18em] text-ink-tertiary">
+              <p className="text-[10px] tracking-[0.16em] text-ink-tertiary">
                 {APP_CONFIG.subtitle}
               </p>
             </div>
-            <div className="text-right">
-              <span className="block text-[10px] tracking-[0.1em] text-ink-tertiary">
-                保有ポイント
-              </span>
-              <span className="tabular-nums text-[15px] font-semibold text-cedar-dark">
-                {formatPoints(availablePoints)}
-              </span>
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              <div className="mr-1.5 text-right">
+                <span className="tabular-nums text-[14px] font-semibold text-cedar-dark">
+                  {formatPoints(availablePoints)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                id="header-guide-button"
+                onClick={onOpenGuide}
+                aria-label="このアプリについて"
+                className="flex min-h-[44px] min-w-[40px] items-center justify-center text-ink-secondary transition-colors hover:text-navy"
+              >
+                <HelpIcon className="h-[18px] w-[18px]" />
+              </button>
+
+              <button
+                type="button"
+                id="header-settings-button"
+                onClick={onOpenSettings}
+                aria-label="データ管理と引き継ぎ"
+                className="flex min-h-[44px] min-w-[40px] items-center justify-center text-ink-secondary transition-colors hover:text-navy"
+              >
+                <SettingsIcon className="h-[18px] w-[18px]" />
+              </button>
             </div>
           </div>
         </header>

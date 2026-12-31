@@ -1,4 +1,5 @@
 import { APP_CONFIG } from '../data/appConfig';
+import { createEmptyEquippedSlots, sanitizeEquippedSlots } from '../logic/equip';
 import { SaveDataSchema, type SaveData } from '../types/domain';
 import { defaultStorageAdapter, type StorageAdapter } from './adapter';
 
@@ -9,6 +10,7 @@ export function createEmptySaveData(nowIso: string = new Date().toISOString()): 
     logSaveCount: 0,
     logs: [],
     purchases: [],
+    equippedSlots: createEmptyEquippedSlots(),
   };
 }
 
@@ -21,7 +23,11 @@ export function loadSaveData(adapter: StorageAdapter = defaultStorageAdapter): S
     const parsed: unknown = JSON.parse(raw);
     const validated = SaveDataSchema.safeParse(parsed);
     if (validated.success) {
-      return validated.data;
+      const ownedIds = new Set(validated.data.purchases.map((p) => p.itemId));
+      return {
+        ...validated.data,
+        equippedSlots: sanitizeEquippedSlots(validated.data.equippedSlots, ownedIds),
+      };
     }
   } catch {
     // Fall back to empty state if corrupted; never crash on boot.

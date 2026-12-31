@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_LIST, CATEGORY_META, DISTANCE_LIMITS } from '../../data/economy';
 import {
+  adjustDistanceInput,
   formatDateDots,
   formatPoints,
   formatTenthsKm,
@@ -9,6 +10,7 @@ import {
 } from '../../logic/format';
 import { calculateLogPoints, wouldEarnedDropBelowSpent } from '../../logic/points';
 import type { LogCategory, PurchaseRecord, TrainingLog } from '../../types/domain';
+import { ModalSheet } from '../layout/ModalSheet';
 
 export interface LogDraft {
   category: LogCategory;
@@ -32,6 +34,8 @@ interface PendingConfirm {
   draft?: LogDraft;
 }
 
+const RECENT_LOG_LIMIT = 3;
+
 export function RecordTab({
   logs,
   purchases,
@@ -41,11 +45,12 @@ export function RecordTab({
 }: RecordTabProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [category, setCategory] = useState<LogCategory>('water');
-  const [distanceInput, setDistanceInput] = useState<string>('10');
+  const [distanceInput, setDistanceInput] = useState<string>('');
   const [date, setDate] = useState<string>(() => getTodayDateString());
   const [memo, setMemo] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [allLogsOpen, setAllLogsOpen] = useState<boolean>(false);
 
   const meta = CATEGORY_META[category];
   const parsedTenths = meta.hasDistance ? parseKmInputToTenths(distanceInput) : 0;
@@ -58,28 +63,28 @@ export function RecordTab({
     if (a.date !== b.date) return b.date.localeCompare(a.date);
     return b.createdAt.localeCompare(a.createdAt);
   });
+  const recentLogs = sortedLogs.slice(0, RECENT_LOG_LIMIT);
 
   function handleSelectCategory(next: LogCategory) {
     setCategory(next);
     setErrorMessage(null);
-    const nextMeta = CATEGORY_META[next];
-    if (!nextMeta.hasDistance) {
+    if (!CATEGORY_META[next].hasDistance) {
       setDistanceInput('');
-    } else if (!parseKmInputToTenths(distanceInput)) {
-      const defaultPreset = nextMeta.distancePresetsKm[1] ?? nextMeta.distancePresetsKm[0] ?? 5;
-      setDistanceInput(String(defaultPreset));
     }
   }
 
-  function resetFormAfterSave(keepCategory: LogCategory) {
+  function handleAdjustDistance(deltaKm: number) {
+    setDistanceInput((prev) => adjustDistanceInput(prev, deltaKm));
+    setErrorMessage(null);
+  }
+
+  function resetFormAfterSave() {
     setEditingId(null);
+    setDistanceInput('');
     setMemo('');
     setDate(getTodayDateString());
     setErrorMessage(null);
     setPendingConfirm(null);
-    if (!CATEGORY_META[keepCategory].hasDistance) {
-      setDistanceInput('');
-    }
   }
 
   function handleSubmit(e: FormEvent) {
@@ -87,7 +92,7 @@ export function RecordTab({
     setErrorMessage(null);
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setErrorMessage('日付を正しく選択してください。');
+      setErrorMessage('日付を選択してください。');
       return;
     }
 
@@ -96,7 +101,7 @@ export function RecordTab({
       const parsed = parseKmInputToTenths(distanceInput);
       if (parsed === null) {
         setErrorMessage(
-          `距離は ${DISTANCE_LIMITS.minKm} 〜 ${DISTANCE_LIMITS.maxKm.toFixed(1)} km（小数第1位まで）で入力してください。`,
+          `距離は ${DISTANCE_LIMITS.minKm}〜${DISTANCE_LIMITS.maxKm.toFixed(1)} km で入力してください。`,
         );
         return;
       }
@@ -123,10 +128,10 @@ export function RecordTab({
         return;
       }
       onUpdateLog(editingId, draft);
-      resetFormAfterSave(category);
+      resetFormAfterSave();
     } else {
       onSaveNewLog(draft);
-      resetFormAfterSave(category);
+      resetFormAfterSave();
     }
   }
 
@@ -142,6 +147,7 @@ export function RecordTab({
     setMemo(log.memo);
     setErrorMessage(null);
     setPendingConfirm(null);
+    setAllLogsOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -149,6 +155,7 @@ export function RecordTab({
     const nextLogs = logs.filter((l) => l.id !== logId);
     const check = wouldEarnedDropBelowSpent(logs, nextLogs, purchases);
     if (check.dropsBelow) {
+      setAllLogsOpen(false);
       setPendingConfirm({
         kind: 'delete',
         targetId: logId,
@@ -158,7 +165,7 @@ export function RecordTab({
     }
     onDeleteLog(logId);
     if (editingId === logId) {
-      resetFormAfterSave(category);
+      resetFormAfterSave();
     }
   }
 
@@ -167,78 +174,105 @@ export function RecordTab({
     if (pendingConfirm.kind === 'delete') {
       onDeleteLog(pendingConfirm.targetId);
       if (editingId === pendingConfirm.targetId) {
-        resetFormAfterSave(category);
+        resetFormAfterSave();
       }
     } else if (pendingConfirm.kind === 'update' && pendingConfirm.draft) {
       onUpdateLog(pendingConfirm.targetId, pendingConfirm.draft);
-      resetFormAfterSave(pendingConfirm.draft.category);
+      resetFormAfterSave();
     }
     setPendingConfirm(null);
   }
 
+  function renderLogRow(log: TrainingLog) {
+    const logMeta = CATEGORY_META[log.category];
+    const pts = calculateLogPoints(log.category, log.distanceTenthsKm);
+    const isBeingEdited = editingId === log.id;
+
+    return (
+      <li key={log.id} className={`px-3.5 py-3 ${isBeingEdited ? 'bg-navy-tint/40' : ''}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2">
+            <span className="tabular-nums text-[12px] text-ink-tertiary">
+              {formatDateDots(log.date)}
+            </span>
+            <span className="border border-rule bg-paper px-1.5 py-0.5 text-[11px] text-navy">
+              {logMeta.shortLabel}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="tabular-nums text-[15px] font-semibold text-navy">
+              {logMeta.hasDistance ? `${formatTenthsKm(log.distanceTenthsKm)} km` : '—'}
+            </span>
+            <span className="tabular-nums text-[11px] text-cedar-dark">+{formatPoints(pts)}</span>
+          </div>
+        </div>
+
+        {log.memo && (
+          <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">{log.memo}</p>
+        )}
+
+        <div className="mt-1.5 flex justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => handleStartEdit(log)}
+            className="min-h-[44px] px-3 text-[12px] text-ink-secondary underline-offset-4 hover:text-navy hover:underline"
+          >
+            編集
+          </button>
+          <button
+            type="button"
+            onClick={() => handleRequestDelete(log.id)}
+            className="min-h-[44px] px-3 text-[12px] text-ink-tertiary underline-offset-4 hover:text-cedar-dark hover:underline"
+          >
+            削除
+          </button>
+        </div>
+      </li>
+    );
+  }
+
   return (
-    <div className="space-y-7">
-      {/* 3-second entry form */}
+    <div className="space-y-6">
+      {/* Compact 3-second entry form */}
       <section className="border border-rule bg-paper-surface p-4">
         <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
           <h2 className="text-[14px] font-semibold tracking-[0.06em] text-navy">
-            {editingId ? '記録を編集' : 'トレーニングを記録'}
+            {editingId ? '記録を編集' : '記録をつける'}
           </h2>
-          {previewPoints !== null && (
-            <span className="tabular-nums text-[12px] font-medium text-cedar-dark">
-              +{formatPoints(previewPoints)}
-            </span>
-          )}
+          <span className="tabular-nums text-[12px] font-medium text-cedar-dark">
+            {previewPoints !== null ? `+${formatPoints(previewPoints)}` : '—'}
+          </span>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {/* 4-button horizontal category selector */}
-          <fieldset>
-            <legend className="mb-1.5 text-[11px] tracking-[0.08em] text-ink-tertiary">
-              種目
-            </legend>
-            <div className="grid grid-cols-4 gap-1.5">
-              {CATEGORY_LIST.map((item) => {
-                const selected = category === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(item.id)}
-                    className={`min-h-[44px] border px-1 text-[13px] font-medium transition-colors ${
-                      selected
-                        ? 'border-navy bg-navy text-paper-surface'
-                        : 'border-rule bg-paper text-ink-secondary hover:border-navy/40'
-                    }`}
-                  >
-                    {item.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-[11px] text-ink-tertiary">{meta.pointFormulaLabel}</p>
-          </fieldset>
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="種目">
+            {CATEGORY_LIST.map((item) => {
+              const selected = category === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectCategory(item.id)}
+                  className={`min-h-[44px] border px-1 text-[13px] font-medium transition-colors ${
+                    selected
+                      ? 'border-navy bg-navy text-paper-surface'
+                      : 'border-rule bg-paper text-ink-secondary hover:border-navy/40'
+                  }`}
+                >
+                  {item.shortLabel}
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Distance input + one-tap presets */}
+          {/* Distance input + additive buttons */}
           {meta.hasDistance && (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="distance-input"
-                  className="text-[11px] tracking-[0.08em] text-ink-tertiary"
-                >
-                  距離（0.1〜100.0 km）
-                </label>
-                {meta.countsTowardRun && (
-                  <span className="text-[10px] text-ink-tertiary">
-                    ※艇庫・航路には加算されません
-                  </span>
-                )}
-              </div>
-
               <div className="flex items-center border border-rule-strong bg-paper-surface focus-within:border-navy">
                 <input
                   id="distance-input"
+                  aria-label="距離（km）"
                   type="text"
                   inputMode="decimal"
                   value={distanceInput}
@@ -246,34 +280,49 @@ export function RecordTab({
                     setDistanceInput(e.target.value);
                     setErrorMessage(null);
                   }}
-                  placeholder="10.0"
-                  className="tabular-nums min-h-[46px] w-full bg-transparent px-3 text-[18px] font-medium text-navy outline-none"
+                  placeholder="0.0"
+                  className="tabular-nums min-h-[48px] w-full bg-transparent px-3 text-[20px] font-semibold text-navy outline-none placeholder:text-ink-tertiary/50"
                 />
                 <span className="pr-3 text-[13px] text-ink-secondary">km</span>
               </div>
 
-              {/* One-tap presets */}
-              <div className="grid grid-cols-3 gap-1.5">
-                {meta.distancePresetsKm.map((preset) => {
-                  const isMatch = parsedTenths === preset * 10;
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        setDistanceInput(String(preset));
-                        setErrorMessage(null);
-                      }}
-                      className={`tabular-nums min-h-[44px] border text-[13px] transition-colors ${
-                        isMatch
-                          ? 'border-cedar bg-cedar-tint font-semibold text-cedar-dark'
-                          : 'border-rule bg-paper text-ink-secondary hover:border-rule-strong'
-                      }`}
-                    >
-                      {preset} km
-                    </button>
-                  );
-                })}
+              {/* Additive increment row */}
+              <div
+                className={`grid gap-1.5 ${
+                  meta.distanceIncrementsKm.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+                }`}
+              >
+                {meta.distanceIncrementsKm.map((inc) => (
+                  <button
+                    key={inc}
+                    type="button"
+                    onClick={() => handleAdjustDistance(inc)}
+                    className="tabular-nums min-h-[44px] border border-rule-strong bg-paper text-[13px] font-medium text-navy transition-colors hover:border-navy hover:bg-navy-tint/50 active:bg-navy active:text-paper-surface"
+                  >
+                    +{inc}km
+                  </button>
+                ))}
+              </div>
+
+              {/* Subtle decrement & clear controls */}
+              <div className="flex justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleAdjustDistance(-1)}
+                  className="tabular-nums min-h-[44px] border border-rule bg-paper px-3.5 text-[12px] text-ink-secondary transition-colors hover:border-rule-strong hover:text-navy"
+                >
+                  -1km
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDistanceInput('');
+                    setErrorMessage(null);
+                  }}
+                  className="min-h-[44px] border border-rule bg-paper px-3.5 text-[12px] text-ink-tertiary transition-colors hover:border-rule-strong hover:text-ink"
+                >
+                  クリア
+                </button>
               </div>
             </div>
           )}
@@ -283,7 +332,7 @@ export function RecordTab({
             <div>
               <label
                 htmlFor="log-date-input"
-                className="mb-1.5 block text-[11px] tracking-[0.08em] text-ink-tertiary"
+                className="mb-1 block text-[11px] tracking-[0.08em] text-ink-tertiary"
               >
                 日付
               </label>
@@ -299,9 +348,9 @@ export function RecordTab({
             <div>
               <label
                 htmlFor="log-memo-input"
-                className="mb-1.5 block text-[11px] tracking-[0.08em] text-ink-tertiary"
+                className="mb-1 block text-[11px] tracking-[0.08em] text-ink-tertiary"
               >
-                1行メモ（任意）
+                メモ（任意）
               </label>
               <input
                 id="log-memo-input"
@@ -309,14 +358,17 @@ export function RecordTab({
                 maxLength={120}
                 value={memo}
                 onChange={(e) => setMemo(e.target.value)}
-                placeholder="例：早朝の静水、レート20で淡々と"
-                className="min-h-[44px] w-full border border-rule-strong bg-paper-surface px-3 text-[14px] text-ink outline-none placeholder:text-ink-tertiary/70 focus:border-navy"
+                placeholder="早朝の静水、レート20"
+                className="min-h-[44px] w-full border border-rule-strong bg-paper-surface px-3 text-[14px] text-ink outline-none placeholder:text-ink-tertiary/60 focus:border-navy"
               />
             </div>
           </div>
 
           {errorMessage && (
-            <p role="alert" className="border-l-2 border-cedar bg-cedar-tint px-3 py-2 text-[12px] text-cedar-dark">
+            <p
+              role="alert"
+              className="border-l-2 border-cedar bg-cedar-tint px-3 py-2 text-[12px] text-cedar-dark"
+            >
               {errorMessage}
             </p>
           )}
@@ -332,7 +384,7 @@ export function RecordTab({
             {editingId && (
               <button
                 type="button"
-                onClick={() => resetFormAfterSave(category)}
+                onClick={resetFormAfterSave}
                 className="min-h-[48px] border border-rule-strong bg-paper px-4 text-[13px] text-ink-secondary hover:border-navy"
               >
                 取消
@@ -342,7 +394,7 @@ export function RecordTab({
         </form>
       </section>
 
-      {/* Safe point-shortfall confirmation banner */}
+      {/* Safe point-shortfall confirmation */}
       {pendingConfirm && (
         <section
           role="alertdialog"
@@ -350,12 +402,9 @@ export function RecordTab({
           className="border border-cedar bg-cedar-tint/70 p-4 text-[13px] text-ink"
         >
           <p className="font-medium text-cedar-dark">
-            この変更により累計獲得ポイントが既消費ポイントを{' '}
+            累計獲得ポイントが既消費を{' '}
             <span className="tabular-nums">{formatPoints(pendingConfirm.shortfall)}</span>{' '}
-            下回ります。
-          </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">
-            所有済みの設備は消えませんが、保有ポイントは安全のため 0P 表示となります。このまま続行しますか？
+            下回ります（保有Pは 0P 表示・設備は保持）。
           </p>
           <div className="mt-3 flex gap-2">
             <button
@@ -376,77 +425,48 @@ export function RecordTab({
         </section>
       )}
 
-      {/* History list */}
-      <section className="space-y-3">
+      {/* Recent 3 logs + modal trigger */}
+      <section className="space-y-2.5">
         <div className="flex items-baseline justify-between border-b border-rule pb-2">
-          <h2 className="text-[13px] font-semibold tracking-[0.06em] text-navy">記録一覧</h2>
+          <h2 className="text-[13px] font-semibold tracking-[0.06em] text-navy">最近の記録</h2>
           <span className="tabular-nums text-[11px] text-ink-tertiary">{logs.length} 件</span>
         </div>
 
-        {sortedLogs.length === 0 ? (
-          <div className="border border-dashed border-rule-strong bg-paper-surface/60 px-4 py-8 text-center text-[13px] text-ink-secondary">
-            まだ記録がありません。上のフォームから最初の1本を残せます。
+        {recentLogs.length === 0 ? (
+          <div className="border border-dashed border-rule-strong bg-paper-surface/60 px-4 py-6 text-center text-[13px] text-ink-secondary">
+            まだ記録がありません。
           </div>
         ) : (
-          <ul className="divide-y divide-rule border-y border-rule bg-paper-surface">
-            {sortedLogs.map((log) => {
-              const logMeta = CATEGORY_META[log.category];
-              const pts = calculateLogPoints(log.category, log.distanceTenthsKm);
-              const isBeingEdited = editingId === log.id;
-              return (
-                <li
-                  key={log.id}
-                  className={`px-3.5 py-3 ${isBeingEdited ? 'bg-navy-tint/40' : ''}`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="tabular-nums text-[12px] text-ink-tertiary">
-                        {formatDateDots(log.date)}
-                      </span>
-                      <span className="border border-rule bg-paper px-1.5 py-0.5 text-[11px] text-navy">
-                        {logMeta.label}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="tabular-nums text-[15px] font-semibold text-navy">
-                        {logMeta.hasDistance
-                          ? `${formatTenthsKm(log.distanceTenthsKm)} km`
-                          : '—'}
-                      </span>
-                      <span className="tabular-nums text-[11px] text-cedar-dark">
-                        +{formatPoints(pts)}
-                      </span>
-                    </div>
-                  </div>
+          <>
+            <ul className="divide-y divide-rule border-y border-rule bg-paper-surface">
+              {recentLogs.map((log) => renderLogRow(log))}
+            </ul>
 
-                  {log.memo && (
-                    <p className="mt-1.5 text-[12px] leading-relaxed text-ink-secondary">
-                      {log.memo}
-                    </p>
-                  )}
-
-                  <div className="mt-2 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleStartEdit(log)}
-                      className="min-h-[44px] px-3 text-[12px] text-ink-secondary underline-offset-4 hover:text-navy hover:underline"
-                    >
-                      編集
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRequestDelete(log.id)}
-                      className="min-h-[44px] px-3 text-[12px] text-ink-tertiary underline-offset-4 hover:text-cedar-dark hover:underline"
-                    >
-                      削除
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+            {sortedLogs.length > RECENT_LOG_LIMIT && (
+              <button
+                type="button"
+                id="view-all-logs-button"
+                onClick={() => setAllLogsOpen(true)}
+                className="min-h-[44px] w-full border border-rule-strong bg-paper-surface px-4 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:bg-navy-tint/40"
+              >
+                すべての記録を見る（全 {sortedLogs.length} 件）
+              </button>
+            )}
+          </>
         )}
       </section>
+
+      {/* Full history modal */}
+      <ModalSheet
+        open={allLogsOpen}
+        title="すべての記録"
+        subtitle={`全 ${sortedLogs.length} 件`}
+        onClose={() => setAllLogsOpen(false)}
+      >
+        <ul className="divide-y divide-rule border-y border-rule bg-paper-surface">
+          {sortedLogs.map((log) => renderLogRow(log))}
+        </ul>
+      </ModalSheet>
     </div>
   );
 }

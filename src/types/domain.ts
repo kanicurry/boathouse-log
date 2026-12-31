@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const LOG_CATEGORIES = ['water', 'erg', 'run', 'cross'] as const;
 export type LogCategory = (typeof LOG_CATEGORIES)[number];
 
+export const EQUIP_SLOTS = ['boat', 'oar', 'fixture'] as const;
+export type EquipSlot = (typeof EQUIP_SLOTS)[number];
+
 export const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const TrainingLogSchema = z
@@ -49,6 +52,14 @@ export const PurchaseRecordSchema = z.object({
 
 export type PurchaseRecord = z.infer<typeof PurchaseRecordSchema>;
 
+export const EquippedSlotsSchema = z.object({
+  boat: z.string().min(1).max(64).nullable().default(null),
+  oar: z.string().min(1).max(64).nullable().default(null),
+  fixture: z.string().min(1).max(64).nullable().default(null),
+});
+
+export type EquippedSlots = z.infer<typeof EquippedSlotsSchema>;
+
 export const SaveDataSchema = z.object({
   schemaVersion: z.literal(1),
   createdAt: z.string().min(1),
@@ -56,6 +67,12 @@ export const SaveDataSchema = z.object({
   logSaveCount: z.number().int().min(0),
   logs: z.array(TrainingLogSchema),
   purchases: z.array(PurchaseRecordSchema),
+  /** Optional on v0.1 payloads; defaults cleanly for backward-compatible backups. */
+  equippedSlots: EquippedSlotsSchema.default({
+    boat: null,
+    oar: null,
+    fixture: null,
+  }),
 });
 
 export type SaveData = z.infer<typeof SaveDataSchema>;
@@ -77,6 +94,8 @@ export interface RouteStop {
   prefecture: string;
   distanceKm: number;
   distanceTenthsKm: number;
+  mapX: number;
+  mapY: number;
   boathouseLevel?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   stayLabel?: string;
   isFinale?: boolean;
@@ -89,6 +108,7 @@ export interface EquipmentItem {
   price: number;
   description: string;
   chalkboardNote: string;
+  equipSlot?: EquipSlot;
 }
 
 export interface BargainUniqueItem {
@@ -98,4 +118,5 @@ export interface BargainUniqueItem {
   price: number;
   description: string;
   chalkboardNote: string;
+  equipSlot?: EquipSlot;
 }

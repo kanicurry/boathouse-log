@@ -9,7 +9,7 @@ export interface CategoryMeta {
   hasDistance: boolean;
   pointsPerKm: number;
   sessionBonusPoints: number;
-  distancePresetsKm: readonly number[];
+  distanceIncrementsKm: readonly number[];
   pointFormulaLabel: string;
 }
 
@@ -30,7 +30,7 @@ export const CATEGORY_META: Record<LogCategory, CategoryMeta> = {
     hasDistance: true,
     pointsPerKm: 10,
     sessionBonusPoints: 30,
-    distancePresetsKm: [2, 5, 6, 10, 12, 15],
+    distanceIncrementsKm: [1, 2, 5, 10],
     pointFormulaLabel: '1km = 10P ＋ 1回 30P',
   },
   erg: {
@@ -42,7 +42,7 @@ export const CATEGORY_META: Record<LogCategory, CategoryMeta> = {
     hasDistance: true,
     pointsPerKm: 10,
     sessionBonusPoints: 30,
-    distancePresetsKm: [2, 5, 6, 10, 12, 15],
+    distanceIncrementsKm: [1, 2, 5, 10],
     pointFormulaLabel: '1km = 10P ＋ 1回 30P',
   },
   run: {
@@ -54,7 +54,7 @@ export const CATEGORY_META: Record<LogCategory, CategoryMeta> = {
     hasDistance: true,
     pointsPerKm: 5,
     sessionBonusPoints: 30,
-    distancePresetsKm: [3, 5, 10],
+    distanceIncrementsKm: [1, 3, 5],
     pointFormulaLabel: '1km = 5P ＋ 1回 30P（陸上枠）',
   },
   cross: {
@@ -66,7 +66,7 @@ export const CATEGORY_META: Record<LogCategory, CategoryMeta> = {
     hasDistance: false,
     pointsPerKm: 0,
     sessionBonusPoints: 20,
-    distancePresetsKm: [],
+    distanceIncrementsKm: [],
     pointFormulaLabel: '1回 20P',
   },
 };

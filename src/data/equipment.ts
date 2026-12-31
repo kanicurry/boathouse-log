@@ -8,6 +8,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 120,
     description: 'よく失くす10mmと13mmを壁の定位置に。出艇前の5分が静かになる。',
     chalkboardNote: '10mmは必ずフックに戻すこと。',
+    equipSlot: 'oar',
   },
   {
     id: 'std-waterproof-notebook',
@@ -24,6 +25,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 220,
     description: '朝露で濡れた板張りでも踏み出しが安定する黒ゴムの敷物。',
     chalkboardNote: '雨の翌朝も安心して艇を下ろせる。',
+    equipSlot: 'boat',
   },
   {
     id: 'std-chalkboard-log',
@@ -32,6 +34,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 280,
     description: '出艇時刻と帰艇予定だけを白チョークで書く、余白の広い黒板。',
     chalkboardNote: '朝6時組、静水良好。',
+    equipSlot: 'fixture',
   },
   {
     id: 'std-stainless-slings',
@@ -40,6 +43,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 360,
     description: '錆びにくく水平が取りやすい折り畳み艇台。水洗い後の拭き上げが楽になる。',
     chalkboardNote: '艇を乗せる前にベルトの砂を払うこと。',
+    equipSlot: 'boat',
   },
   {
     id: 'std-wooden-oar-rack',
@@ -48,6 +52,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 450,
     description: '杉板に丸く切り欠きを入れた横置きラック。ブレードの角を傷めない。',
     chalkboardNote: 'スカルは上段、スイープは下段。',
+    equipSlot: 'oar',
   },
   {
     id: 'std-hose-reel',
@@ -64,6 +69,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 620,
     description: 'ピッチゲージと水準器を広げて置ける、腰高の作業テーブル。',
     chalkboardNote: 'スプレッド確認、左右差なし。',
+    equipSlot: 'boat',
   },
   {
     id: 'std-warm-worklight',
@@ -72,6 +78,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 720,
     description: '夜明け前の出艇準備で眩しすぎない、落ち着いた電球色の軒下灯。',
     chalkboardNote: '5時台の空に、軒先の灯りだけがよく似合う。',
+    equipSlot: 'fixture',
   },
   {
     id: 'std-weather-vane',
@@ -80,6 +87,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 840,
     description: '軒先に据えた細身の風向計。川へ出る前に上流からの風を読める。',
     chalkboardNote: '北東の微風、上流側は鏡面。',
+    equipSlot: 'fixture',
   },
   {
     id: 'std-erg-mat-stand',
@@ -96,6 +104,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 1120,
     description: '傷んだ板を張り替え、撥水オイルを薄く重ねた玄関先の縁側。',
     chalkboardNote: '乾くまで端を歩くこと。',
+    equipSlot: 'fixture',
   },
   {
     id: 'std-kettle-corner',
@@ -112,6 +121,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 1380,
     description: '川面に向かって腰掛けられる長い一枚板。練習後の呼吸を整える場所。',
     chalkboardNote: '風の止む夕刻、水面が一番よく見える。',
+    equipSlot: 'fixture',
   },
   {
     id: 'std-brass-clock',
@@ -120,5 +130,6 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     price: 1500,
     description: '秒針の音がほとんどしない白い文字盤。出勤前の1時間を正確に刻む。',
     chalkboardNote: '遅れなし。次の満潮まで余裕あり。',
+    equipSlot: 'fixture',
   },
 ] as const;

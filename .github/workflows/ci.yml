@@ -4,11 +4,11 @@ on:
   push:
     branches:
       - main
-      - feat/v0-1-mvp
+      - 'feat/**'
   pull_request:
     branches:
       - main
-      - feat/v0-1-mvp
+      - 'feat/**'
   workflow_dispatch:
 
 jobs:
