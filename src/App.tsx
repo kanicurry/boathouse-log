@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BoathouseTab } from './components/boathouse/BoathouseTab';
+import { EquipmentTab } from './components/equipment/EquipmentTab';
+import { AppShell } from './components/layout/AppShell';
+import { RecordTab, type LogDraft } from './components/record/RecordTab';
+import { TimelineTab } from './components/timeline/TimelineTab';
+import { APP_CONFIG } from './data/appConfig';
+import { STANDARD_EQUIPMENT } from './data/equipment';
+import { getBargainSlotState, type BargainOffer } from './logic/bargain';
+import { getBoathouseStatus } from './logic/boathouse';
+import { buildChronicle, getHomeHeadlineNote } from './logic/chronicle';
+import { formatPoints, getTodayDateString } from './logic/format';
+import { calculateLogPoints, calculateTotals } from './logic/points';
+import { getRouteStatus } from './logic/route';
+import { loadSaveData, persistSaveData } from './storage/repository';
+import type { SaveData, TabKey, TrainingLog } from './types/domain';
+
+function createLogId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `log_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function App() {
+  const [saveData, setSaveData] = useState<SaveData>(() => loadSaveData());
+  const [activeTab, setActiveTab] = useState<TabKey>('boathouse');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.title = APP_CONFIG.appName;
+  }, []);
+
+  useEffect(() => {
+    persistSaveData(saveData);
+  }, [saveData]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const totals = useMemo(
+    () => calculateTotals(saveData.logs, saveData.purchases),
+    [saveData.logs, saveData.purchases],
+  );
+
+  const boathouse = useMemo(
+    () =>
+      getBoathouseStatus(
+        totals.rowingDistanceTenthsKm,
+        saveData.logs,
+        saveData.createdAt,
+      ),
+    [totals.rowingDistanceTenthsKm, saveData.logs, saveData.createdAt],
+  );
+
+  const route = useMemo(
+    () => getRouteStatus(totals.rowingDistanceTenthsKm),
+    [totals.rowingDistanceTenthsKm],
+  );
+
+  const bargainState = useMemo(
+    () => getBargainSlotState(saveData.logSaveCount, saveData.purchases),
+    [saveData.logSaveCount, saveData.purchases],
+  );
+
+  const chronicle = useMemo(
+    () => buildChronicle(saveData.logs, saveData.purchases),
+    [saveData.logs, saveData.purchases],
+  );
+
+  const headlineNote = useMemo(
+    () => getHomeHeadlineNote(chronicle, saveData.purchases, saveData.logs.length),
+    [chronicle, saveData.purchases, saveData.logs.length],
+  );
+
+  function handleSelectTab(tab: TabKey) {
+    if (tab === activeTab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setActiveTab(tab);
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  function handleSaveNewLog(draft: LogDraft) {
+    const newLog: TrainingLog = {
+      id: createLogId(),
+      date: draft.date,
+      category: draft.category,
+      distanceTenthsKm: draft.distanceTenthsKm,
+      memo: draft.memo,
+      createdAt: new Date().toISOString(),
+    };
+    const gained = calculateLogPoints(newLog.category, newLog.distanceTenthsKm);
+    const prevLevel = boathouse.grade.level;
+
+    const nextLogs = [newLog, ...saveData.logs];
+    const nextTotals = calculateTotals(nextLogs, saveData.purchases);
+    const nextBoathouse = getBoathouseStatus(
+      nextTotals.rowingDistanceTenthsKm,
+      nextLogs,
+      saveData.createdAt,
+    );
+
+    setSaveData((prev) => ({
+      ...prev,
+      logSaveCount: prev.logSaveCount + 1,
+      logs: [newLog, ...prev.logs],
+    }));
+
+    if (nextBoathouse.grade.level > prevLevel) {
+      showToast(
+        `記録を保存しました（+${formatPoints(gained)}）— 艇庫が「${nextBoathouse.grade.name}」へ。`,
+      );
+    } else {
+      showToast(`記録を保存しました（+${formatPoints(gained)}）。`);
+    }
+  }
+
+  function handleUpdateLog(id: string, draft: LogDraft) {
+    setSaveData((prev) => ({
+      ...prev,
+      logs: prev.logs.map((log) =>
+        log.id === id
+          ? {
+              ...log,
+              date: draft.date,
+              category: draft.category,
+              distanceTenthsKm: draft.distanceTenthsKm,
+              memo: draft.memo,
+            }
+          : log,
+      ),
+    }));
+    showToast('記録を更新しました。');
+  }
+
+  function handleDeleteLog(id: string) {
+    setSaveData((prev) => ({
+      ...prev,
+      logs: prev.logs.filter((log) => log.id !== id),
+    }));
+    showToast('記録を削除しました。');
+  }
+
+  function handleBuyBargain(offer: BargainOffer, cycleIndex: number) {
+    if (totals.availablePoints < offer.price) return;
+    if (saveData.purchases.some((p) => p.itemId === offer.itemId)) return;
+
+    setSaveData((prev) => ({
+      ...prev,
+      purchases: [
+        ...prev.purchases,
+        {
+          itemId: offer.itemId,
+          purchasedAt: getTodayDateString(),
+          pricePaid: offer.price,
+          source: offer.kind,
+          bargainCycleIndex: cycleIndex,
+        },
+      ],
+    }));
+    showToast(`「${offer.name}」を艇庫に据え付けました。`);
+  }
+
+  function handleBuyStandard(itemId: string, price: number) {
+    if (totals.availablePoints < price) return;
+    if (saveData.purchases.some((p) => p.itemId === itemId)) return;
+
+    const item = STANDARD_EQUIPMENT.find((i) => i.id === itemId);
+    setSaveData((prev) => ({
+      ...prev,
+      purchases: [
+        ...prev.purchases,
+        {
+          itemId,
+          purchasedAt: getTodayDateString(),
+          pricePaid: price,
+          source: 'standard',
+        },
+      ],
+    }));
+    showToast(`「${item?.name ?? itemId}」を艇庫に据え付けました。`);
+  }
+
+  function handleRestoreSaveData(restored: SaveData) {
+    setSaveData(restored);
+    showToast('バックアップからデータを復元しました。');
+  }
+
+  return (
+    <AppShell
+      activeTab={activeTab}
+      availablePoints={totals.availablePoints}
+      onSelectTab={handleSelectTab}
+      toastMessage={toastMessage}
+    >
+      {activeTab === 'boathouse' && (
+        <BoathouseTab
+          boathouse={boathouse}
+          route={route}
+          headlineNote={headlineNote}
+          monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
+          ownedEquipmentCount={saveData.purchases.length}
+          onGoToRecord={() => handleSelectTab('record')}
+        />
+      )}
+
+      {activeTab === 'record' && (
+        <RecordTab
+          logs={saveData.logs}
+          purchases={saveData.purchases}
+          onSaveNewLog={handleSaveNewLog}
+          onUpdateLog={handleUpdateLog}
+          onDeleteLog={handleDeleteLog}
+        />
+      )}
+
+      {activeTab === 'equipment' && (
+        <EquipmentTab
+          availablePoints={totals.availablePoints}
+          bargainState={bargainState}
+          purchases={saveData.purchases}
+          onBuyBargain={handleBuyBargain}
+          onBuyStandard={handleBuyStandard}
+        />
+      )}
+
+      {activeTab === 'timeline' && (
+        <TimelineTab
+          totals={totals}
+          route={route}
+          chronicle={chronicle}
+          saveData={saveData}
+          onRestoreSaveData={handleRestoreSaveData}
+          onNotify={showToast}
+        />
+      )}
+    </AppShell>
+  );
+}
+export default App;

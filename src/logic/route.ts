@@ -1,0 +1,93 @@
+import { ROUTE_STOPS } from '../data/route';
+import type { RouteStop } from '../types/domain';
+import { formatTenthsKm } from './format';
+
+export type RouteStopState = 'reached' | 'current' | 'upcoming';
+
+export interface RouteStopWithState {
+  stop: RouteStop;
+  state: RouteStopState;
+}
+
+export interface RouteStatus {
+  currentStop: RouteStop;
+  nextStop: RouteStop | null;
+  remainingToNextTenthsKm: number;
+  segmentProgressRatio: number;
+  isCompleted: boolean;
+  isLongStay: boolean;
+  longStayLabel: string | null;
+  overtimeDistanceTenthsKm: number;
+  statusLine: string;
+  stops: RouteStopWithState[];
+}
+
+export function getRouteStatus(rowingDistanceTenthsKm: number): RouteStatus {
+  const safe = Math.max(0, Math.floor(rowingDistanceTenthsKm));
+  let currentIdx = 0;
+
+  for (let i = 0; i < ROUTE_STOPS.length; i += 1) {
+    const stop = ROUTE_STOPS[i]!;
+    if (safe >= stop.distanceTenthsKm) {
+      currentIdx = i;
+    } else {
+      break;
+    }
+  }
+
+  const currentStop = ROUTE_STOPS[currentIdx]!;
+  const nextStop = ROUTE_STOPS[currentIdx + 1] ?? null;
+  const isCompleted = nextStop === null;
+  const remainingToNextTenthsKm = nextStop
+    ? Math.max(0, nextStop.distanceTenthsKm - safe)
+    : 0;
+
+  let segmentProgressRatio = 1;
+  if (nextStop) {
+    const span = nextStop.distanceTenthsKm - currentStop.distanceTenthsKm;
+    const gained = safe - currentStop.distanceTenthsKm;
+    segmentProgressRatio = span > 0 ? Math.min(1, Math.max(0, gained / span)) : 1;
+  }
+
+  const isLongStay = Boolean(currentStop.stayLabel && nextStop !== null);
+  const longStayLabel = isLongStay ? (currentStop.stayLabel ?? null) : null;
+  const finaleStop = ROUTE_STOPS[ROUTE_STOPS.length - 1]!;
+  const overtimeDistanceTenthsKm = Math.max(0, safe - finaleStop.distanceTenthsKm);
+
+  let statusLine: string;
+  if (nextStop === null) {
+    statusLine =
+      overtimeDistanceTenthsKm > 0
+        ? `${currentStop.name} 巡礼完遂（+${formatTenthsKm(overtimeDistanceTenthsKm, { trimZero: true })}km）`
+        : `${currentStop.name} 巡礼完遂`;
+  } else if (isLongStay && longStayLabel) {
+    statusLine = `${longStayLabel}（あと ${formatTenthsKm(remainingToNextTenthsKm, { trimZero: true })}km）`;
+  } else {
+    statusLine = `${currentStop.name} → ${nextStop.name}（あと ${formatTenthsKm(remainingToNextTenthsKm, { trimZero: true })}km）`;
+  }
+
+  const stops: RouteStopWithState[] = ROUTE_STOPS.map((stop, idx) => {
+    let state: RouteStopState;
+    if (idx < currentIdx) {
+      state = 'reached';
+    } else if (idx === currentIdx) {
+      state = 'current';
+    } else {
+      state = 'upcoming';
+    }
+    return { stop, state };
+  });
+
+  return {
+    currentStop,
+    nextStop,
+    remainingToNextTenthsKm,
+    segmentProgressRatio,
+    isCompleted,
+    isLongStay,
+    longStayLabel,
+    overtimeDistanceTenthsKm,
+    statusLine,
+    stops,
+  };
+}

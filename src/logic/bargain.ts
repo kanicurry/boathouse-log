@@ -1,0 +1,143 @@
+import {
+  BARGAIN_DISCOUNT_RATE,
+  BARGAIN_ROTATION_EVERY_N_SAVES,
+  BARGAIN_UNIQUES,
+} from '../data/bargains';
+import { STANDARD_EQUIPMENT } from '../data/equipment';
+import type { PurchaseRecord } from '../types/domain';
+
+export interface BargainOffer {
+  kind: 'bargain-unique' | 'bargain-discount';
+  itemId: string;
+  name: string;
+  tag: string;
+  price: number;
+  originalPrice?: number;
+  description: string;
+  chalkboardNote: string;
+}
+
+export type BargainSlotState =
+  | {
+      status: 'available';
+      cycleIndex: number;
+      savesUntilNextRotation: number;
+      offer: BargainOffer;
+    }
+  | {
+      status: 'claimed';
+      cycleIndex: number;
+      savesUntilNextRotation: number;
+      claimedItemName: string;
+    }
+  | {
+      status: 'all_owned';
+      cycleIndex: number;
+      savesUntilNextRotation: number;
+    };
+
+export function getBargainDiscountPrice(standardPrice: number): number {
+  return Math.max(10, Math.round((standardPrice * BARGAIN_DISCOUNT_RATE) / 10) * 10);
+}
+
+/**
+ * Build deterministic interleaved pool of unowned one-of-a-kind items and ~30%-off standard equipment.
+ * Unpurchased items remain in the pool and naturally come back around in subsequent cycles.
+ */
+export function buildBargainPool(ownedItemIds: ReadonlySet<string>): BargainOffer[] {
+  const uniqueOffers: BargainOffer[] = BARGAIN_UNIQUES.filter(
+    (item) => !ownedItemIds.has(item.id),
+  ).map((item) => ({
+    kind: 'bargain-unique',
+    itemId: item.id,
+    name: item.name,
+    tag: item.originTag,
+    price: item.price,
+    description: item.description,
+    chalkboardNote: item.chalkboardNote,
+  }));
+
+  const discountOffers: BargainOffer[] = STANDARD_EQUIPMENT.filter(
+    (item) => !ownedItemIds.has(item.id),
+  ).map((item) => ({
+    kind: 'bargain-discount',
+    itemId: item.id,
+    name: item.name,
+    tag: '定番・約30%引',
+    price: getBargainDiscountPrice(item.price),
+    originalPrice: item.price,
+    description: item.description,
+    chalkboardNote: item.chalkboardNote,
+  }));
+
+  const interleaved: BargainOffer[] = [];
+  const maxLen = Math.max(uniqueOffers.length, discountOffers.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    if (i < uniqueOffers.length) {
+      interleaved.push(uniqueOffers[i]!);
+    }
+    if (i < discountOffers.length) {
+      interleaved.push(discountOffers[i]!);
+    }
+  }
+  return interleaved;
+}
+
+export function findCatalogItemName(itemId: string): string {
+  const std = STANDARD_EQUIPMENT.find((i) => i.id === itemId);
+  if (std) return std.name;
+  const uniq = BARGAIN_UNIQUES.find((i) => i.id === itemId);
+  if (uniq) return uniq.name;
+  return itemId;
+}
+
+export function findCatalogChalkboardNote(itemId: string): string | null {
+  const std = STANDARD_EQUIPMENT.find((i) => i.id === itemId);
+  if (std) return std.chalkboardNote;
+  const uniq = BARGAIN_UNIQUES.find((i) => i.id === itemId);
+  if (uniq) return uniq.chalkboardNote;
+  return null;
+}
+
+/**
+ * Determine the single bargain slot strictly from logSaveCount (every 3 saved logs) and purchases.
+ * Completely independent of wall-clock time or calendar dates.
+ */
+export function getBargainSlotState(
+  logSaveCount: number,
+  purchases: readonly PurchaseRecord[],
+): BargainSlotState {
+  const safeCount = Math.max(0, Math.floor(logSaveCount));
+  const cycleIndex = Math.floor(safeCount / BARGAIN_ROTATION_EVERY_N_SAVES);
+  const savesUntilNextRotation =
+    BARGAIN_ROTATION_EVERY_N_SAVES - (safeCount % BARGAIN_ROTATION_EVERY_N_SAVES);
+
+  const claimedInCycle = purchases.find((p) => p.bargainCycleIndex === cycleIndex);
+  if (claimedInCycle) {
+    return {
+      status: 'claimed',
+      cycleIndex,
+      savesUntilNextRotation,
+      claimedItemName: findCatalogItemName(claimedInCycle.itemId),
+    };
+  }
+
+  const ownedIds = new Set(purchases.map((p) => p.itemId));
+  const pool = buildBargainPool(ownedIds);
+
+  if (pool.length === 0) {
+    return {
+      status: 'all_owned',
+      cycleIndex,
+      savesUntilNextRotation,
+    };
+  }
+
+  const offer = pool[cycleIndex % pool.length]!;
+  return {
+    status: 'available',
+    cycleIndex,
+    savesUntilNextRotation,
+    offer,
+  };
+}
