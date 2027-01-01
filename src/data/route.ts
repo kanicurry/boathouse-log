@@ -345,7 +345,7 @@ const RAW_ROUTE_STOPS: readonly RawRouteStop[] = [
   },
   {
     id: 'okinawa',
-    name: '沖縄（コースタル・海）',
+    name: '沖縄（海）',
     prefecture: '沖縄',
     distanceKm: 2000,
     lat: 26.22,

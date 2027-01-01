@@ -49,10 +49,12 @@ export function SettingsModal({
     >
       <div className="space-y-4">
         {/* Sky time-of-day preview preference */}
-        <section className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
+        <section className="rounded-2xl border border-rule bg-paper-surface p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-[13px] font-semibold text-navy">ホーム画面の空色</h3>
-            <span className="text-[10px] text-ink-tertiary">
+            <h3 className="text-[12.5px] font-semibold tracking-tight text-navy">
+              ホーム画面の空色
+            </h3>
+            <span className="text-[10px] tracking-wider text-ink-tertiary">
               {skyPreference === 'auto'
                 ? '端末時刻連動'
                 : `${SKY_PREFERENCE_LABELS[skyPreference]}で表示中`}
@@ -60,7 +62,7 @@ export function SettingsModal({
           </div>
 
           <div
-            className="mt-2.5 grid grid-cols-5 gap-1.5"
+            className="mt-2.5 grid grid-cols-5 gap-1 rounded-xl bg-paper-subtle p-1"
             role="radiogroup"
             aria-label="ホーム画面の空色"
           >
@@ -73,10 +75,10 @@ export function SettingsModal({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onChangeSkyPreference(pref)}
-                  className={`min-h-[42px] rounded-full text-[12px] font-medium transition-all ${
+                  className={`min-h-[40px] rounded-lg text-[12px] font-medium transition-colors ${
                     selected
-                      ? 'bg-navy text-paper-surface shadow-sm'
-                      : 'border border-rule/80 bg-paper text-ink-secondary hover:border-navy/40 hover:text-navy'
+                      ? 'border border-rule/80 bg-paper-surface font-semibold text-navy'
+                      : 'text-ink-secondary hover:text-navy'
                   }`}
                 >
                   {SKY_PREFERENCE_LABELS[pref]}
@@ -87,10 +89,10 @@ export function SettingsModal({
         </section>
 
         {/* Home water scenery preference (only unlocked water types selectable) */}
-        <section className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
+        <section className="rounded-2xl border border-rule bg-paper-surface p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-[13px] font-semibold text-navy">ホームの風景</h3>
-            <span className="text-[10px] text-ink-tertiary">
+            <h3 className="text-[12.5px] font-semibold tracking-tight text-navy">ホームの風景</h3>
+            <span className="text-[10px] tracking-wider text-ink-tertiary">
               {waterPreference === 'auto'
                 ? '現在地連動'
                 : `${WATER_PREFERENCE_LABELS[waterPreference]}で表示中`}
@@ -98,7 +100,7 @@ export function SettingsModal({
           </div>
 
           <div
-            className="mt-2.5 grid grid-cols-5 gap-1.5"
+            className="mt-2.5 grid grid-cols-5 gap-1 rounded-xl bg-paper-subtle p-1"
             role="radiogroup"
             aria-label="ホームの風景"
           >
@@ -115,12 +117,12 @@ export function SettingsModal({
                   onClick={() => {
                     if (unlocked) onChangeWaterPreference(pref);
                   }}
-                  className={`min-h-[42px] rounded-full text-[11.5px] font-medium transition-all ${
+                  className={`min-h-[40px] rounded-lg text-[11.5px] font-medium transition-colors ${
                     selected
-                      ? 'bg-navy text-paper-surface shadow-sm'
+                      ? 'border border-rule/80 bg-paper-surface font-semibold text-navy'
                       : unlocked
-                        ? 'border border-rule/80 bg-paper text-ink-secondary hover:border-navy/40 hover:text-navy'
-                        : 'cursor-not-allowed border border-rule/50 bg-paper-subtle/70 text-ink-tertiary/45'
+                        ? 'text-ink-secondary hover:text-navy'
+                        : 'cursor-not-allowed text-ink-tertiary/40'
                   }`}
                 >
                   {WATER_PREFERENCE_LABELS[pref]}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoathouseTab } from './components/boathouse/BoathouseTab';
-import { EquipmentTab } from './components/equipment/EquipmentTab';
+import { EquipmentTab, type EquipmentFilter } from './components/equipment/EquipmentTab';
 import { AppShell, type ToastState } from './components/layout/AppShell';
 import { ArrivalModal } from './components/modals/ArrivalModal';
 import { GuideModal } from './components/modals/GuideModal';
@@ -50,6 +50,11 @@ export function App() {
   const [lastCategory, setLastCategory] = useState<LogCategory>(() => loadLastCategory());
   const [activeTab, setActiveTab] = useState<TabKey>('boathouse');
   const [timelineSubTab, setTimelineSubTab] = useState<TimelineSubTab>('map');
+  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>(() =>
+    STANDARD_EQUIPMENT.some((item) => !saveData.purchases.some((p) => p.itemId === item.id))
+      ? 'exchange'
+      : 'display',
+  );
   const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [arrivalEvent, setArrivalEvent] = useState<RouteArrivalEvent | null>(null);
@@ -155,6 +160,14 @@ export function App() {
     if (tab === activeTab) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
+      if (tab === 'equipment' && equipmentFilter === 'exchange') {
+        const hasUnownedStandard = STANDARD_EQUIPMENT.some(
+          (item) => !saveData.purchases.some((p) => p.itemId === item.id),
+        );
+        if (!hasUnownedStandard) {
+          setEquipmentFilter('display');
+        }
+      }
       setActiveTab(tab);
       window.scrollTo({ top: 0 });
     }
@@ -328,6 +341,24 @@ export function App() {
     window.scrollTo({ top: 0 });
   }
 
+  function handleGoToEquipmentDisplay() {
+    setEquipmentFilter('display');
+    setActiveTab('equipment');
+    window.scrollTo({ top: 0 });
+  }
+
+  function handleGoToTimelineMap() {
+    setTimelineSubTab('map');
+    setActiveTab('timeline');
+    window.scrollTo({ top: 0 });
+  }
+
+  function handleGoToTimelineChronicle() {
+    setTimelineSubTab('chronicle');
+    setActiveTab('timeline');
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <>
       <AppShell
@@ -349,6 +380,9 @@ export function App() {
             monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
             ownedEquipmentCount={saveData.purchases.length}
             onGoToRecord={() => handleSelectTab('record')}
+            onGoToEquipmentDisplay={handleGoToEquipmentDisplay}
+            onGoToTimelineMap={handleGoToTimelineMap}
+            onGoToTimelineChronicle={handleGoToTimelineChronicle}
           />
         )}
 
@@ -369,6 +403,8 @@ export function App() {
             bargainState={bargainState}
             purchases={saveData.purchases}
             equippedSlots={saveData.equippedSlots}
+            activeFilter={equipmentFilter}
+            onChangeFilter={setEquipmentFilter}
             onBuyBargain={handleBuyBargain}
             onBuyStandard={handleBuyStandard}
             onToggleEquip={handleToggleEquip}

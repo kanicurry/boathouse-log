@@ -19,7 +19,7 @@ export function RouteLine({ route, selectedStopId, onSelectStop }: RouteLineProp
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-rule/80 bg-paper-surface px-4 text-[12px] font-medium text-ink-secondary shadow-sm transition-colors hover:border-navy/40 hover:text-navy"
+        className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-rule bg-paper-surface px-4 text-[12px] font-medium text-ink-secondary transition-colors hover:border-navy/40 hover:text-navy"
       >
         <span>全33拠点をリストで表示</span>
         <span className="tabular-nums rounded-full bg-paper-subtle px-2.5 py-0.5 text-[11px] text-cedar-dark">
@@ -28,7 +28,7 @@ export function RouteLine({ route, selectedStopId, onSelectStop }: RouteLineProp
       </button>
 
       {expanded && (
-        <ol className="relative rounded-2xl border border-rule/70 bg-paper-surface px-2.5 py-3 shadow-sm">
+        <ol className="relative rounded-2xl border border-rule bg-paper-surface px-2.5 py-3">
           {route.stops.map((entry, idx) => {
             const isLast = idx === route.stops.length - 1;
             const { stop, state } = entry;

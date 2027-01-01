@@ -57,22 +57,22 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-dvh w-full bg-[#E8E2D7]">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper shadow-[0_0_24px_rgba(27,45,66,0.06)]">
-        {/* Quiet native-feel header with ? and Settings buttons */}
-        <header className="safe-top sticky top-0 z-20 border-b border-rule/80 bg-paper/95 px-4 pb-2.5 backdrop-blur-md">
+    <div className="min-h-dvh w-full bg-[#ECECE7]">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col border-x border-rule bg-paper">
+        {/* Clean flat header with strong typography contrast */}
+        <header className="safe-top sticky top-0 z-20 border-b border-rule bg-paper/95 px-4 pb-2.5 backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="truncate text-[15px] font-semibold tracking-[0.04em] text-navy">
+              <h1 className="truncate text-[15px] font-semibold tracking-tight text-navy">
                 {APP_CONFIG.appName}
               </h1>
-              <p className="text-[10px] tracking-[0.14em] text-ink-tertiary">
+              <p className="text-[9.5px] font-medium tracking-widest text-ink-tertiary">
                 {APP_CONFIG.subtitle}
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
-              <span className="tabular-nums mr-1 rounded-full bg-cedar-tint px-2.5 py-1 text-[13px] font-semibold text-cedar-dark">
+            <div className="flex shrink-0 items-center gap-0.5">
+              <span className="tabular-nums mr-1 rounded-full bg-cedar-tint px-2.5 py-1 text-[12.5px] font-semibold tracking-tight text-cedar-dark">
                 {formatPoints(availablePoints)}
               </span>
 
@@ -102,16 +102,16 @@ export function AppShell({
         {/* Main scrolling content */}
         <main className="flex-1 px-4 pb-28 pt-4">{children}</main>
 
-        {/* Subtle rounded toast with optional Undo action */}
+        {/* Crisp flat toast with optional Undo action */}
         {toast && (
           <div
             role="status"
             aria-live="polite"
-            className={`fixed bottom-[80px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2 ${
+            className={`fixed bottom-[78px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2 ${
               toast.actionLabel ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-navy px-4 py-2 text-[12px] leading-snug text-paper-surface shadow-md">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-navy-deep bg-navy px-4 py-2 text-[12px] leading-snug text-paper-surface">
               <span className="py-1">{toast.message}</span>
               {toast.actionLabel && toast.onAction && (
                 <button
@@ -126,10 +126,10 @@ export function AppShell({
           </div>
         )}
 
-        {/* Always-visible bottom 4-tab navigation */}
+        {/* Always-visible flat bottom 4-tab navigation */}
         <nav
           aria-label="メインナビゲーション"
-          className="safe-bottom fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 border-t border-rule/80 bg-paper-surface/95 shadow-[0_-2px_10px_rgba(27,45,66,0.04)] backdrop-blur-md"
+          className="safe-bottom fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 border-t border-rule bg-paper-surface/95 backdrop-blur-md"
         >
           <ul className="grid grid-cols-4 px-1">
             {TABS.map((tab) => {
@@ -150,7 +150,7 @@ export function AppShell({
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0.5 h-[2.5px] w-8 rounded-full bg-cedar"
+                        className="absolute top-0 h-[2px] w-8 rounded-full bg-cedar"
                       />
                     )}
                     {renderTabIcon(tab.key)}

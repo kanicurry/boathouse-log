@@ -123,9 +123,11 @@ export function BackupSection({
   return (
     <div className="space-y-4">
       {/* Export transfer spell */}
-      <div className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
+      <div className="rounded-2xl border border-rule bg-paper-surface p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[13px] font-semibold text-navy">引き継ぎの呪文（書き出し）</h3>
+          <h3 className="text-[12.5px] font-semibold tracking-tight text-navy">
+            引き継ぎの呪文（書き出し）
+          </h3>
           <span className="tabular-nums rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] text-ink-tertiary">
             {currentSpell.length} 文字
           </span>
@@ -143,15 +145,17 @@ export function BackupSection({
         <button
           type="button"
           onClick={handleCopySpell}
-          className="mt-2.5 min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
+          className="mt-2.5 min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface transition-colors hover:bg-navy-deep"
         >
           呪文をコピー
         </button>
       </div>
 
       {/* Import transfer spell */}
-      <div className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
-        <h3 className="text-[13px] font-semibold text-navy">引き継ぎの呪文（読み込み）</h3>
+      <div className="rounded-2xl border border-rule bg-paper-surface p-4">
+        <h3 className="text-[12.5px] font-semibold tracking-tight text-navy">
+          引き継ぎの呪文（読み込み）
+        </h3>
 
         <textarea
           aria-label="復元する引き継ぎの呪文"
@@ -168,24 +172,24 @@ export function BackupSection({
         <button
           type="button"
           onClick={handleInspectSpell}
-          className="mt-2.5 min-h-[44px] w-full rounded-xl border border-navy bg-paper-surface px-4 text-[13px] font-medium text-navy transition-colors hover:bg-navy-tint/60"
+          className="mt-2.5 min-h-[44px] w-full rounded-xl border border-navy bg-paper-surface px-4 text-[13px] font-medium text-navy transition-colors hover:bg-navy-tint"
         >
           内容を確認
         </button>
 
         {/* Secondary JSON export/import */}
-        <div className="mt-3.5 flex gap-2 border-t border-rule/70 pt-3">
+        <div className="mt-3.5 flex gap-2 border-t border-rule pt-3">
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="min-h-[44px] flex-1 rounded-xl border border-rule-strong bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
+            className="min-h-[44px] flex-1 rounded-xl border border-rule bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
           >
             JSON 書き出し
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="min-h-[44px] flex-1 rounded-xl border border-rule-strong bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
+            className="min-h-[44px] flex-1 rounded-xl border border-rule bg-paper px-3 text-[12px] font-medium text-ink-secondary hover:border-navy hover:text-navy"
           >
             JSON 読み込み
           </button>
@@ -246,7 +250,7 @@ export function BackupSection({
               <button
                 type="button"
                 onClick={handleConfirmRestore}
-                className="min-h-[44px] flex-1 rounded-xl bg-cedar-dark px-3 text-[12px] font-medium text-paper-surface shadow-sm"
+                className="min-h-[44px] flex-1 rounded-xl bg-cedar-dark px-3 text-[12px] font-medium text-paper-surface"
               >
                 上書き復元
               </button>

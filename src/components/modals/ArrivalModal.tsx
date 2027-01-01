@@ -170,7 +170,7 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
         }
       }}
     >
-      <div className="relative w-full max-w-[372px] overflow-hidden rounded-2xl border-2 border-navy bg-paper shadow-xl">
+      <div className="relative w-full max-w-[372px] overflow-hidden rounded-2xl border-2 border-navy bg-paper">
         {/* Top commemorative scenery band matching reached waterType */}
         <ArrivalSceneryBand waterType={arrivedStop.waterType} />
 
@@ -179,7 +179,7 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2 pt-0.5">
               <div className="flex items-baseline gap-2">
-                <span className="tabular-nums text-[12px] font-semibold tracking-[0.12em] text-navy">
+                <span className="tabular-nums text-[12px] font-semibold tracking-widest text-navy">
                   {String(arrivedStop.index).padStart(2, '0')} / {totalStops}
                 </span>
                 {passedCount > 1 && (
@@ -196,7 +196,7 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
                 />
               </div>
 
-              <p className="text-[10px] font-medium tracking-[0.16em] text-ink-tertiary">
+              <p className="text-[10px] font-medium tracking-widest text-ink-tertiary">
                 {arrivedStop.isFinale ? 'PILGRIMAGE COMPLETE · 完遂' : 'ARRIVAL LOG · 聖地到着'}
               </p>
             </div>
@@ -222,7 +222,7 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
           {/* Arrived location, description & cumulative distance */}
           <div className="mt-3 border-y border-dashed border-rule-strong py-4">
             <div className="flex items-baseline gap-2">
-              <h2 className="text-[22px] font-semibold tracking-[0.02em] text-navy">
+              <h2 className="text-[22px] font-bold tracking-tight text-navy">
                 {arrivedStop.name}
               </h2>
               <span className="text-[12px] text-ink-secondary">{arrivedStop.prefecture}</span>
@@ -232,11 +232,13 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
               {arrivedStop.description}
             </p>
 
-            <div className="mt-3.5 flex items-baseline justify-between rounded-xl bg-paper-surface px-3.5 py-2.5">
-              <span className="text-[11px] text-ink-tertiary">累計漕破距離</span>
-              <span className="tabular-nums text-[18px] font-semibold text-navy">
+            <div className="mt-3.5 flex items-baseline justify-between rounded-xl border border-rule bg-paper-surface px-3.5 py-2.5">
+              <span className="text-[10.5px] tracking-widest text-ink-tertiary">累計漕破距離</span>
+              <span className="tabular-nums text-[19px] font-bold tracking-tight text-navy">
                 {formatTenthsKm(cumulativeRowingTenthsKm)}
-                <span className="ml-1 text-[11px] font-normal text-ink-secondary">km</span>
+                <span className="ml-1 text-[11px] font-normal tracking-normal text-ink-secondary">
+                  km
+                </span>
               </span>
             </div>
 
@@ -261,7 +263,7 @@ export function ArrivalModal({ arrival, onClose, onViewMap }: ArrivalModalProps)
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] flex-1 rounded-xl bg-navy px-3 text-[13px] font-medium text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
+              className="min-h-[44px] flex-1 rounded-xl bg-navy px-3 text-[13px] font-medium text-paper-surface transition-colors hover:bg-navy-deep"
             >
               閉じる
             </button>

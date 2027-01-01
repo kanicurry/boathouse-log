@@ -159,24 +159,26 @@ export function getHomeHeadlineNote(
   chronicle: readonly ChronicleEntry[],
   purchases: readonly PurchaseRecord[],
   logCount: number,
-): { heading: string; text: string } {
+): { heading: string | null; text: string; hasChronicle: boolean } {
   const latest = chronicle[0];
   if (latest) {
     return {
       heading: `艇庫年代記 · ${latest.date.replace(/-/g, '.')}`,
       text: latest.title,
+      hasChronicle: true,
     };
   }
   const latestPurchase = purchases[purchases.length - 1];
   if (latestPurchase) {
     const note = findCatalogChalkboardNote(latestPurchase.itemId);
     if (note) {
-      return { heading: '黒板の書き置き', text: note };
+      return { heading: null, text: note, hasChronicle: false };
     }
   }
   const fallback = DEFAULT_CHALKBOARD_NOTES[logCount % DEFAULT_CHALKBOARD_NOTES.length]!;
   return {
-    heading: '黒板の書き置き',
+    heading: null,
     text: fallback,
+    hasChronicle: false,
   };
 }

@@ -102,7 +102,7 @@ export const BARGAIN_UNIQUES: readonly BargainUniqueItem[] = [
     originTag: 'OB寄贈',
     price: 210,
     description: '潮来での合宿最終日、壁から外して「次の代でも使え」と渡された一本。',
-    chalkboardNote: '電池交換の月だけ裏に小さく書いておいた。',
+    chalkboardNote: '掛けたままでもすぐ取れる高さ。',
   },
   {
     id: 'uniq-biwa-north-stone-weight',

@@ -24,7 +24,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     categoryLabel: '足元',
     price: 220,
     description: '朝露で濡れた板張りでも踏み出しが安定する黒ゴムの敷物。',
-    chalkboardNote: '雨の翌朝も安心して艇を下ろせる。',
+    chalkboardNote: '雨の翌朝、桟橋の足元に注意。',
     equipSlot: 'boat',
   },
   {
@@ -103,7 +103,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     categoryLabel: '建築',
     price: 1120,
     description: '玄関先に敷いた木製のすのこ。濡れた靴のままでも気兼ねなく上がれる。',
-    chalkboardNote: '乾くまで端を歩くこと。',
+    chalkboardNote: '濡れた靴のまま上がってよし。',
     equipSlot: 'fixture',
   },
   {
@@ -129,7 +129,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     categoryLabel: '備品',
     price: 1500,
     description: '秒針の音がほとんどしない白い文字盤。出勤前の1時間を正確に刻む。',
-    chalkboardNote: '遅れなし。次の満潮まで余裕あり。',
+    chalkboardNote: '遅れなし。今日も定時に出られる。',
     equipSlot: 'fixture',
   },
 ] as const;

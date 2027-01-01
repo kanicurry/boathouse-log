@@ -9,7 +9,7 @@ describe('Japan rowing pilgrimage 33-stop route', () => {
     expect(ROUTE_STOPS).toHaveLength(33);
     expect(ROUTE_STOPS[0]?.name).toBe('戸田');
     expect(ROUTE_STOPS[0]?.distanceKm).toBe(0);
-    expect(ROUTE_STOPS[32]?.name).toBe('沖縄（コースタル・海）');
+    expect(ROUTE_STOPS[32]?.name).toBe('沖縄（海）');
     expect(ROUTE_STOPS[32]?.distanceKm).toBe(2000);
 
     for (let i = 1; i < ROUTE_STOPS.length; i += 1) {
@@ -90,17 +90,17 @@ describe('Japan rowing pilgrimage 33-stop route', () => {
     expect(justBefore.isCompleted).toBe(false);
 
     const finale = getRouteStatus(20000);
-    expect(finale.currentStop.name).toBe('沖縄（コースタル・海）');
+    expect(finale.currentStop.name).toBe('沖縄（海）');
     expect(finale.nextStop).toBeNull();
     expect(finale.isCompleted).toBe(true);
-    expect(finale.statusLine).toBe('沖縄（コースタル・海） 巡礼完遂');
+    expect(finale.statusLine).toBe('沖縄（海） 巡礼完遂');
     expect(finale.stops.filter((s) => s.state === 'reached')).toHaveLength(32);
     expect(finale.stops[32]?.state).toBe('current');
 
     const overtime = getRouteStatus(23450); // 2,345km
     expect(overtime.isCompleted).toBe(true);
     expect(overtime.overtimeDistanceTenthsKm).toBe(3450);
-    expect(overtime.statusLine).toBe('沖縄（コースタル・海） 巡礼完遂（+345km）');
+    expect(overtime.statusLine).toBe('沖縄（海） 巡礼完遂（+345km）');
   });
 
   it('detects new stop arrivals only on create, handling single-stop, multi-stop jumps, non-arrivals, and non-create suppression', () => {

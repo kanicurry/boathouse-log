@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildChronicle, filterChronicle, sortChronicle } from '../chronicle';
+import {
+  buildChronicle,
+  filterChronicle,
+  getHomeHeadlineNote,
+  sortChronicle,
+} from '../chronicle';
 import type { PurchaseRecord, TrainingLog } from '../../types/domain';
 
 describe('boathouse chronicle derivation, filtering, and sorting', () => {
@@ -73,5 +78,18 @@ describe('boathouse chronicle derivation, filtering, and sorting', () => {
 
     // Exact reverse order across all entries
     expect(asc.map((e) => e.id)).toEqual([...desc].reverse().map((e) => e.id));
+  });
+
+  it('returns unlabeled quiet fallback note when no chronicle entries exist', () => {
+    const emptyNote = getHomeHeadlineNote([], [], 0);
+    expect(emptyNote.heading).toBeNull();
+    expect(emptyNote.hasChronicle).toBe(false);
+    expect(emptyNote.text.length).toBeGreaterThan(0);
+
+    const entries = buildChronicle(logs, purchases);
+    const activeNote = getHomeHeadlineNote(entries, purchases, logs.length);
+    expect(activeNote.hasChronicle).toBe(true);
+    expect(activeNote.heading).toContain('艇庫年代記');
+    expect(activeNote.text).toBe(entries[0]?.title);
   });
 });

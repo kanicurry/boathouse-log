@@ -163,7 +163,7 @@ export function BoathouseScene({
 
   if (artworkOverride) {
     return (
-      <div className="relative w-full overflow-hidden rounded-2xl border border-rule/80 bg-paper-surface shadow-sm">
+      <div className="relative w-full overflow-hidden rounded-2xl border border-rule bg-paper-surface">
         {artworkOverride}
       </div>
     );
@@ -188,7 +188,7 @@ export function BoathouseScene({
   const gradientIdSuffix = `${timeOfDay}-${waterType}`;
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-rule/80 bg-paper-surface shadow-sm">
+    <div className="relative w-full overflow-hidden rounded-2xl border border-rule bg-paper-surface">
       <svg
         viewBox="0 0 360 202"
         className="block h-auto w-full"
@@ -941,9 +941,11 @@ export function BoathouseScene({
       </svg>
 
       {/* Quiet caption footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-rule/70 bg-paper-surface px-3.5 py-2 text-[11px] tracking-wider text-ink-tertiary">
-        <span className="tabular-nums shrink-0 font-medium">STAGE 0{grade.level} / 07</span>
-        <span className="truncate">
+      <div className="flex items-center justify-between gap-2 border-t border-rule bg-paper-surface px-3.5 py-2 text-[11px] text-ink-tertiary">
+        <span className="tabular-nums shrink-0 text-[10px] font-medium tracking-widest">
+          STAGE 0{grade.level} / 07
+        </span>
+        <span className="truncate tracking-wider">
           {locationName} · {theme.label}の水面
         </span>
       </div>

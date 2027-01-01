@@ -15,12 +15,12 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
       subtitle={`${APP_CONFIG.appName} v${APP_CONFIG.version}`}
       onClose={onClose}
     >
-      <div className="space-y-4 text-[12.5px] leading-relaxed text-ink-secondary">
-        <section className="space-y-2 rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-          <h3 className="text-[12px] font-semibold tracking-[0.04em] text-navy">
+      <div className="space-y-3.5 text-[12.5px] leading-relaxed text-ink-secondary">
+        <section className="space-y-2 rounded-2xl border border-rule bg-paper-surface p-4">
+          <h3 className="text-[11px] font-semibold tracking-widest text-navy">
             ポイント式・距離ルール
           </h3>
-          <dl className="divide-y divide-rule/70 rounded-xl bg-paper px-3">
+          <dl className="divide-y divide-rule rounded-xl bg-paper px-3">
             {CATEGORY_LIST.map((cat) => (
               <div key={cat.id} className="flex items-baseline justify-between gap-3 py-2">
                 <dt className="font-medium text-navy">{cat.label}</dt>
@@ -35,8 +35,8 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           </p>
         </section>
 
-        <section className="space-y-1.5 rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-          <h3 className="text-[12px] font-semibold tracking-[0.04em] text-navy">
+        <section className="space-y-1.5 rounded-2xl border border-rule bg-paper-surface p-4">
+          <h3 className="text-[11px] font-semibold tracking-widest text-navy">
             艇庫と聖地巡礼（0〜2,000km）
           </h3>
           <p>
@@ -44,8 +44,8 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           </p>
         </section>
 
-        <section className="space-y-1.5 rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-          <h3 className="text-[12px] font-semibold tracking-[0.04em] text-navy">
+        <section className="space-y-1.5 rounded-2xl border border-rule bg-paper-surface p-4">
+          <h3 className="text-[11px] font-semibold tracking-widest text-navy">
             掘り出し物・ホームに展示
           </h3>
           <ul className="list-disc space-y-1 pl-4">
@@ -60,8 +60,8 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           </ul>
         </section>
 
-        <section className="space-y-1.5 rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-          <h3 className="text-[12px] font-semibold tracking-[0.04em] text-navy">
+        <section className="space-y-1.5 rounded-2xl border border-rule bg-paper-surface p-4">
+          <h3 className="text-[11px] font-semibold tracking-widest text-navy">
             非ペナルティ・ローカル完結
           </h3>
           <p>

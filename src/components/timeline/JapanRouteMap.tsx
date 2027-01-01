@@ -89,7 +89,7 @@ export function JapanRouteMap({
 
   return (
     <div className="space-y-2.5">
-      <div className="relative overflow-hidden rounded-2xl border border-rule/80 bg-[#EEF1F4] shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-rule bg-[#EEF1F4]">
         <svg
           viewBox={`0 0 ${JAPAN_MAP_VIEWBOX.width} ${JAPAN_MAP_VIEWBOX.height}`}
           className="block h-auto w-full select-none"
@@ -215,8 +215,8 @@ export function JapanRouteMap({
                   cx={point.x}
                   cy={point.y}
                   r={isCurrent ? 4.2 : isSelected ? 3.7 : 3}
-                  fill={isCurrent ? '#8C5E3C' : isReached ? '#1B2D42' : '#FCFBF8'}
-                  stroke={isCurrent ? '#FCFBF8' : isReached ? '#FCFBF8' : '#7D8791'}
+                  fill={isCurrent ? '#8C5E3C' : isReached ? '#1B2D42' : '#FFFFFF'}
+                  stroke={isCurrent ? '#FFFFFF' : isReached ? '#FFFFFF' : '#7D8791'}
                   strokeWidth={isCurrent ? 1.4 : isReached ? 0.9 : 1.15}
                 />
               </g>
@@ -225,7 +225,7 @@ export function JapanRouteMap({
         </svg>
 
         {/* Quiet pill legend in open Pacific corner */}
-        <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2.5 rounded-full bg-paper-surface/90 px-3 py-1 text-[10px] text-ink-secondary shadow-sm backdrop-blur-sm">
+        <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2.5 rounded-full border border-rule/80 bg-paper-surface/95 px-3 py-1 text-[10px] text-ink-secondary backdrop-blur-sm">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-navy" />
             到達
@@ -242,7 +242,7 @@ export function JapanRouteMap({
       </div>
 
       {/* Selected stop readout card with prev/next step buttons for dense regions */}
-      <div className="rounded-xl border border-rule/80 bg-paper-surface p-3 shadow-sm">
+      <div className="rounded-xl border border-rule bg-paper-surface p-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -255,7 +255,7 @@ export function JapanRouteMap({
             className={`flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border text-[13px] transition-colors ${
               prevStop
                 ? 'border-rule-strong bg-paper text-navy hover:border-navy'
-                : 'cursor-not-allowed border-rule/50 bg-paper-subtle/60 text-ink-tertiary/40'
+                : 'cursor-not-allowed border-rule bg-paper-subtle/60 text-ink-tertiary/40'
             }`}
           >
             ◀
@@ -263,7 +263,7 @@ export function JapanRouteMap({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="min-w-0 truncate text-[13px] font-semibold text-navy">
+              <p className="min-w-0 truncate text-[13.5px] font-semibold tracking-tight text-navy">
                 <span className="tabular-nums mr-1.5 text-[11px] font-normal text-ink-tertiary">
                   {String(selectedEntry.stop.index).padStart(2, '0')}
                 </span>
@@ -276,9 +276,11 @@ export function JapanRouteMap({
                 {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
               </p>
             </div>
-            <p className="text-[11.5px] leading-relaxed text-ink-secondary">
-              {selectedEntry.stop.description}
-            </p>
+            {selectedEntry.state !== 'upcoming' && (
+              <p className="text-[11.5px] leading-relaxed text-ink-secondary">
+                {selectedEntry.stop.description}
+              </p>
+            )}
           </div>
 
           <button
@@ -292,7 +294,7 @@ export function JapanRouteMap({
             className={`flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border text-[13px] transition-colors ${
               nextStop
                 ? 'border-rule-strong bg-paper text-navy hover:border-navy'
-                : 'cursor-not-allowed border-rule/50 bg-paper-subtle/60 text-ink-tertiary/40'
+                : 'cursor-not-allowed border-rule bg-paper-subtle/60 text-ink-tertiary/40'
             }`}
           >
             ▶

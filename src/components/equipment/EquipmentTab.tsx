@@ -16,7 +16,7 @@ import {
 } from '../../types/domain';
 import { ModalSheet } from '../layout/ModalSheet';
 
-type EquipmentFilter = 'exchange' | 'display' | 'owned';
+export type EquipmentFilter = 'exchange' | 'display' | 'owned';
 
 interface DisplayItem {
   id: string;
@@ -35,6 +35,8 @@ interface EquipmentTabProps {
   bargainState: BargainSlotState;
   purchases: readonly PurchaseRecord[];
   equippedSlots: EquippedSlots;
+  activeFilter: EquipmentFilter;
+  onChangeFilter: (filter: EquipmentFilter) => void;
   onBuyBargain: (offer: BargainOffer, cycleIndex: number) => void;
   onBuyStandard: (itemId: string, price: number) => void;
   onToggleEquip: (itemId: string) => void;
@@ -51,15 +53,13 @@ export function EquipmentTab({
   bargainState,
   purchases,
   equippedSlots,
+  activeFilter,
+  onChangeFilter,
   onBuyBargain,
   onBuyStandard,
   onToggleEquip,
 }: EquipmentTabProps) {
   const ownedIds = new Set(purchases.map((p) => p.itemId));
-  const hasUnownedStandard = STANDARD_EQUIPMENT.some((item) => !ownedIds.has(item.id));
-  const [filter, setFilter] = useState<EquipmentFilter>(() =>
-    hasUnownedStandard ? 'exchange' : 'display',
-  );
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
 
   // Standard catalog + owned one-of-a-kind bargains (no X/15 denominator)
@@ -89,8 +89,8 @@ export function EquipmentTab({
   ];
 
   const filteredItems = catalogItems.filter((item) => {
-    if (filter === 'exchange') return !item.owned && !item.isUnique;
-    if (filter === 'display') return item.owned && item.equipSlot !== undefined;
+    if (activeFilter === 'exchange') return !item.owned && !item.isUnique;
+    if (activeFilter === 'display') return item.owned && item.equipSlot !== undefined;
     return item.owned;
   });
 
@@ -108,10 +108,10 @@ export function EquipmentTab({
       {/* Top 3-slot summary showing currently displayed items (2-line wrap, tappable for detail) */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
+          <h2 className="text-[11px] font-semibold tracking-widest text-ink-secondary">
             現在展示している備品
           </h2>
-          <span className="text-[10px] text-ink-tertiary">タップで詳細</span>
+          <span className="text-[10px] tracking-wider text-ink-tertiary">タップで詳細</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {EQUIP_SLOTS.map((slot) => {
@@ -124,10 +124,10 @@ export function EquipmentTab({
                 onClick={() => {
                   if (equippedItem) setDetailItemId(equippedItem.id);
                 }}
-                className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border px-2.5 py-2.5 text-left shadow-sm transition-colors ${
+                className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border px-2.5 py-2.5 text-left transition-colors ${
                   equippedItem
                     ? 'border-cedar/45 bg-paper-surface hover:border-cedar'
-                    : 'cursor-default border-rule/70 bg-paper-surface/75'
+                    : 'cursor-default border-rule bg-paper-surface/75'
                 }`}
               >
                 <span
@@ -155,20 +155,22 @@ export function EquipmentTab({
       {/* Single-slot Bargain section */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">掘り出し物</h2>
-          <span className="tabular-nums rounded-full bg-cedar-tint px-2.5 py-0.5 text-[11px] font-medium text-cedar-dark">
+          <h2 className="text-[11px] font-semibold tracking-widest text-ink-secondary">
+            掘り出し物
+          </h2>
+          <span className="tabular-nums rounded-full bg-cedar-tint px-2.5 py-0.5 text-[10.5px] font-medium text-cedar-dark">
             入替まであと {bargainState.savesUntilNextRotation} 回
           </span>
         </div>
 
         {bargainState.status === 'available' && (
-          <article className="rounded-2xl border border-cedar/35 bg-paper-surface p-4 shadow-sm">
+          <article className="rounded-2xl border border-cedar/35 bg-paper-surface p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="inline-block rounded-full bg-cedar-tint px-2.5 py-0.5 text-[10px] font-medium tracking-[0.06em] text-cedar-dark">
+                <span className="inline-block rounded-full bg-cedar-tint px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-cedar-dark">
                   {bargainState.offer.tag}
                 </span>
-                <h3 className="mt-1.5 text-[16px] font-semibold text-navy">
+                <h3 className="mt-1.5 text-[16px] font-bold tracking-tight text-navy">
                   {bargainState.offer.name}
                 </h3>
               </div>
@@ -178,7 +180,7 @@ export function EquipmentTab({
                     {formatPoints(bargainState.offer.originalPrice)}
                   </span>
                 )}
-                <span className="tabular-nums text-[17px] font-semibold text-cedar-dark">
+                <span className="tabular-nums text-[18px] font-bold tracking-tight text-cedar-dark">
                   {formatPoints(bargainState.offer.price)}
                 </span>
               </div>
@@ -190,7 +192,7 @@ export function EquipmentTab({
                   type="button"
                   id="buy-bargain-button"
                   onClick={() => onBuyBargain(bargainState.offer, bargainState.cycleIndex)}
-                  className="min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
+                  className="min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface transition-colors hover:bg-navy-deep"
                 >
                   入手する（{formatPoints(bargainState.offer.price)}）
                 </button>
@@ -208,34 +210,38 @@ export function EquipmentTab({
         )}
 
         {bargainState.status === 'claimed' && (
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 text-[13px] text-navy shadow-sm">
+          <div className="rounded-2xl border border-rule bg-paper-surface px-4 py-3.5 text-[13px] text-navy">
             「{bargainState.claimedItemName}」は所有済
           </div>
         )}
 
         {bargainState.status === 'all_owned' && (
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 text-[13px] text-ink-secondary shadow-sm">
+          <div className="rounded-2xl border border-rule bg-paper-surface px-4 py-3.5 text-[13px] text-ink-secondary">
             艇庫の備品はすべて整いました。
           </div>
         )}
       </section>
 
-      {/* 3-role pill filter tabs: 交換 / 展示 / 所有済 */}
+      {/* Lightweight segmented control: 交換 / 展示 / 所有済 */}
       <section className="space-y-3">
-        <div className="flex gap-1.5" role="tablist" aria-label="備品フィルタ">
+        <div
+          className="grid grid-cols-3 gap-1 rounded-xl bg-paper-subtle p-1"
+          role="tablist"
+          aria-label="備品フィルタ"
+        >
           {FILTER_TABS.map((tab) => {
-            const active = filter === tab.key;
+            const active = activeFilter === tab.key;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setFilter(tab.key)}
-                className={`min-h-[44px] flex-1 rounded-full px-3 text-[12px] font-medium transition-all ${
+                onClick={() => onChangeFilter(tab.key)}
+                className={`min-h-[44px] rounded-lg px-2 text-[12px] transition-colors ${
                   active
-                    ? 'bg-navy text-paper-surface shadow-sm'
-                    : 'border border-rule/80 bg-paper-surface text-ink-secondary hover:text-navy'
+                    ? 'border border-rule bg-paper-surface font-semibold text-navy'
+                    : 'border border-transparent font-medium text-ink-secondary hover:text-navy'
                 }`}
               >
                 {tab.label}
@@ -246,24 +252,24 @@ export function EquipmentTab({
 
         {filteredItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-7 text-center text-[12.5px] text-ink-secondary">
-            {filter === 'exchange'
+            {activeFilter === 'exchange'
               ? '定番カタログの備品はすべて交換済みです。'
-              : filter === 'display'
+              : activeFilter === 'display'
                 ? '展示できる備品をまだ所有していません。'
                 : 'まだ備品を所有していません。'}
           </div>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {filteredItems.map((item) => {
               const equipped = isItemEquipped(equippedSlots, item.id);
               const canAfford = availablePoints >= item.price;
 
               // Role 1: 交換 (unpurchased standard items)
-              if (filter === 'exchange') {
+              if (activeFilter === 'exchange') {
                 return (
                   <li
                     key={item.id}
-                    className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 shadow-sm"
+                    className="rounded-2xl border border-rule bg-paper-surface px-4 py-3.5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -277,11 +283,13 @@ export function EquipmentTab({
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
+                        <h3 className="mt-1 text-[14px] font-semibold tracking-tight text-navy">
+                          {item.name}
+                        </h3>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2.5">
-                        <span className="tabular-nums text-[14px] font-semibold text-cedar-dark">
+                        <span className="tabular-nums text-[14px] font-bold tracking-tight text-cedar-dark">
                           {formatPoints(item.price)}
                         </span>
                         <button
@@ -290,7 +298,7 @@ export function EquipmentTab({
                           onClick={() => onBuyStandard(item.id, item.price)}
                           className={`min-h-[44px] min-w-[74px] rounded-xl px-3 text-[12px] font-medium transition-colors ${
                             canAfford
-                              ? 'bg-navy text-paper-surface shadow-sm hover:bg-navy-deep'
+                              ? 'bg-navy text-paper-surface hover:bg-navy-deep'
                               : 'cursor-not-allowed bg-paper-subtle text-ink-tertiary'
                           }`}
                         >
@@ -303,14 +311,14 @@ export function EquipmentTab({
               }
 
               // Role 2: 展示 (owned displayable items)
-              if (filter === 'display') {
+              if (activeFilter === 'display') {
                 return (
                   <li
                     key={item.id}
-                    className={`rounded-2xl border shadow-sm transition-colors ${
+                    className={`rounded-2xl border transition-colors ${
                       equipped
-                        ? 'border-cedar/50 bg-cedar-tint/25'
-                        : 'border-rule/70 bg-paper-surface'
+                        ? 'border-cedar/50 bg-cedar-tint/30'
+                        : 'border-rule bg-paper-surface'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 px-4 py-3">
@@ -326,16 +334,18 @@ export function EquipmentTab({
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
+                        <h3 className="mt-1 text-[14px] font-semibold tracking-tight text-navy">
+                          {item.name}
+                        </h3>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => onToggleEquip(item.id)}
                         aria-pressed={equipped}
-                        className={`min-h-[44px] min-w-[96px] shrink-0 rounded-xl px-3 text-[12px] font-semibold transition-all ${
+                        className={`min-h-[44px] min-w-[96px] shrink-0 rounded-xl px-3 text-[12px] font-semibold transition-colors ${
                           equipped
-                            ? 'bg-cedar text-paper-surface shadow-sm hover:bg-cedar-dark'
+                            ? 'bg-cedar text-paper-surface hover:bg-cedar-dark'
                             : 'border border-navy bg-paper-surface text-navy hover:bg-navy-tint/60'
                         }`}
                       >
@@ -350,10 +360,10 @@ export function EquipmentTab({
               return (
                 <li
                   key={item.id}
-                  className={`overflow-hidden rounded-2xl border shadow-sm transition-colors ${
+                  className={`overflow-hidden rounded-2xl border transition-colors ${
                     equipped
-                      ? 'border-cedar/45 bg-cedar-tint/20'
-                      : 'border-rule/70 bg-paper-surface'
+                      ? 'border-cedar/45 bg-cedar-tint/25'
+                      : 'border-rule bg-paper-surface'
                   }`}
                 >
                   <button
@@ -365,7 +375,9 @@ export function EquipmentTab({
                       <span className="inline-block rounded-full bg-paper-subtle px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
                         {item.badge}
                       </span>
-                      <h3 className="mt-1 text-[14px] font-semibold text-navy">{item.name}</h3>
+                      <h3 className="mt-1 text-[14px] font-semibold tracking-tight text-navy">
+                        {item.name}
+                      </h3>
                     </div>
 
                     <span
@@ -405,17 +417,13 @@ export function EquipmentTab({
               )}
             </div>
 
-            <p className="rounded-2xl border border-rule/70 bg-paper-surface p-4 text-[13.5px] leading-relaxed text-ink shadow-sm">
-              {detailItem.description}
-            </p>
-
-            <div className="rounded-xl border border-cedar/25 bg-cedar-tint/45 px-4 py-3">
-              <p className="text-[10px] font-medium tracking-[0.1em] text-cedar-dark">
-                黒板のメモ
-              </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink">
-                {detailItem.chalkboardNote}
-              </p>
+            <div className="rounded-2xl border border-rule bg-paper-surface p-4">
+              <p className="text-[13.5px] leading-relaxed text-ink">{detailItem.description}</p>
+              {detailItem.chalkboardNote && (
+                <p className="mt-3 border-t border-rule pt-3 text-[12.5px] leading-relaxed text-ink-secondary">
+                  {detailItem.chalkboardNote}
+                </p>
+              )}
             </div>
 
             {detailItem.equipSlot && (
@@ -425,7 +433,7 @@ export function EquipmentTab({
                 className={`min-h-[46px] w-full rounded-xl px-4 text-[13px] font-semibold transition-colors ${
                   isItemEquipped(equippedSlots, detailItem.id)
                     ? 'border border-cedar bg-paper-surface text-cedar-dark hover:bg-cedar-tint/60'
-                    : 'bg-navy text-paper-surface shadow-sm hover:bg-navy-deep'
+                    : 'bg-navy text-paper-surface hover:bg-navy-deep'
                 }`}
               >
                 {isItemEquipped(equippedSlots, detailItem.id)

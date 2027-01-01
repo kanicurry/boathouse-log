@@ -102,42 +102,50 @@ export function TimelineTab({
     <div className="space-y-5">
       {/* 4-cell summary ledger */}
       <section className="space-y-2">
-        <h2 className="px-1 text-[13px] font-semibold tracking-[0.04em] text-navy">集計</h2>
+        <h2 className="px-1 text-[11px] font-semibold tracking-widest text-ink-secondary">集計</h2>
         <dl className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-            <dt className="text-[10px] tracking-[0.08em] text-ink-tertiary">累計漕破</dt>
-            <dd className="tabular-nums mt-1 text-[21px] font-semibold text-navy">
+          <div className="rounded-2xl border border-rule bg-paper-surface p-3.5">
+            <dt className="text-[10px] tracking-widest text-ink-tertiary">累計漕破</dt>
+            <dd className="tabular-nums mt-1 text-[22px] font-bold tracking-tight text-navy">
               {formatTenthsKm(totals.rowingDistanceTenthsKm)}
-              <span className="ml-1 text-[11px] font-normal text-ink-secondary">km</span>
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-ink-secondary">
+                km
+              </span>
             </dd>
           </div>
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-            <dt className="text-[10px] tracking-[0.08em] text-ink-tertiary">今月漕破</dt>
-            <dd className="tabular-nums mt-1 text-[21px] font-semibold text-navy">
+          <div className="rounded-2xl border border-rule bg-paper-surface p-3.5">
+            <dt className="text-[10px] tracking-widest text-ink-tertiary">今月漕破</dt>
+            <dd className="tabular-nums mt-1 text-[22px] font-bold tracking-tight text-navy">
               {formatTenthsKm(totals.monthlyRowingDistanceTenthsKm)}
-              <span className="ml-1 text-[11px] font-normal text-ink-secondary">km</span>
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-ink-secondary">
+                km
+              </span>
             </dd>
           </div>
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-            <dt className="text-[10px] tracking-[0.08em] text-ink-tertiary">累計陸上</dt>
-            <dd className="tabular-nums mt-1 text-[19px] font-semibold text-ink">
+          <div className="rounded-2xl border border-rule bg-paper-surface p-3.5">
+            <dt className="text-[10px] tracking-widest text-ink-tertiary">累計陸上</dt>
+            <dd className="tabular-nums mt-1 text-[20px] font-bold tracking-tight text-ink">
               {formatTenthsKm(totals.runDistanceTenthsKm)}
-              <span className="ml-1 text-[11px] font-normal text-ink-secondary">km</span>
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-ink-secondary">
+                km
+              </span>
             </dd>
           </div>
-          <div className="rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
-            <dt className="text-[10px] tracking-[0.08em] text-ink-tertiary">総記録回数</dt>
-            <dd className="tabular-nums mt-1 text-[19px] font-semibold text-ink">
+          <div className="rounded-2xl border border-rule bg-paper-surface p-3.5">
+            <dt className="text-[10px] tracking-widest text-ink-tertiary">総記録回数</dt>
+            <dd className="tabular-nums mt-1 text-[20px] font-bold tracking-tight text-ink">
               {totals.totalLogCount.toLocaleString('ja-JP')}
-              <span className="ml-1 text-[11px] font-normal text-ink-secondary">回</span>
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-ink-secondary">
+                回
+              </span>
             </dd>
           </div>
         </dl>
       </section>
 
-      {/* 2-way sub-tab switcher: 巡礼地図 / 年代記 */}
+      {/* Lightweight segmented sub-tab switcher: 巡礼地図 / 年代記 */}
       <div
-        className="grid grid-cols-2 gap-1.5 rounded-full bg-paper-subtle p-1"
+        className="grid grid-cols-2 gap-1 rounded-xl bg-paper-subtle p-1"
         role="tablist"
         aria-label="年表表示切替"
       >
@@ -150,10 +158,10 @@ export function TimelineTab({
               role="tab"
               aria-selected={active}
               onClick={() => onChangeSubTab(tab.key)}
-              className={`min-h-[44px] rounded-full text-[13px] font-medium transition-all ${
+              className={`min-h-[44px] rounded-lg text-[12.5px] transition-colors ${
                 active
-                  ? 'bg-navy text-paper-surface shadow-sm'
-                  : 'text-ink-secondary hover:text-navy'
+                  ? 'border border-rule bg-paper-surface font-semibold text-navy'
+                  : 'border border-transparent font-medium text-ink-secondary hover:text-navy'
               }`}
             >
               {tab.label}
@@ -166,7 +174,7 @@ export function TimelineTab({
       {activeSubTab === 'map' && (
         <section className="space-y-2.5">
           <div className="flex items-baseline justify-between px-1">
-            <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
+            <h2 className="text-[11px] font-semibold tracking-widest text-ink-secondary">
               日本のボート聖地巡礼
             </h2>
             <span className="tabular-nums rounded-full bg-navy-tint px-2.5 py-0.5 text-[11px] font-medium text-navy">
@@ -203,12 +211,12 @@ export function TimelineTab({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setChronicleFilter(item.key)}
-                    className={`min-h-[40px] rounded-full px-3 text-[11.5px] font-medium transition-all ${
+                    className={`min-h-[40px] rounded-full px-3 text-[11.5px] font-medium transition-colors ${
                       active
                         ? item.key === 'equipment'
-                          ? 'bg-cedar text-paper-surface shadow-sm'
-                          : 'bg-navy text-paper-surface shadow-sm'
-                        : 'border border-rule/80 bg-paper-surface text-ink-secondary hover:text-navy'
+                          ? 'bg-cedar text-paper-surface'
+                          : 'bg-navy text-paper-surface'
+                        : 'border border-rule bg-paper-surface text-ink-secondary hover:text-navy'
                     }`}
                   >
                     {item.label}
@@ -232,7 +240,7 @@ export function TimelineTab({
               該当する記録はまだありません。
             </div>
           ) : (
-            <ol className="relative rounded-2xl border border-rule/70 bg-paper-surface px-4 py-4 shadow-sm">
+            <ol className="relative rounded-2xl border border-rule bg-paper-surface px-4 py-4">
               {displayedChronicle.map((entry, idx) => {
                 const isLast = idx === displayedChronicle.length - 1;
                 const isEquipment = entry.kind === 'equipment';

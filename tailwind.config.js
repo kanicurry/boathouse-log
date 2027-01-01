@@ -5,30 +5,30 @@ export default {
     extend: {
       colors: {
         paper: {
-          DEFAULT: '#F6F3EC',
-          surface: '#FCFBF8',
-          subtle: '#EFECE3',
+          DEFAULT: '#F6F6F3',
+          surface: '#FFFFFF',
+          subtle: '#EFEFEA',
         },
         navy: {
           DEFAULT: '#1B2D42',
           deep: '#132030',
-          muted: '#485C72',
-          tint: '#E7ECF1',
+          muted: '#4A5E74',
+          tint: '#EDF1F5',
         },
         cedar: {
           DEFAULT: '#8C5E3C',
           dark: '#6D472B',
           soft: '#B58B68',
-          tint: '#F3EAE1',
+          tint: '#F5EFE9',
         },
         ink: {
-          DEFAULT: '#1E242B',
-          secondary: '#56606B',
-          tertiary: '#7D8791',
+          DEFAULT: '#1C2228',
+          secondary: '#525C66',
+          tertiary: '#7A838C',
         },
         rule: {
-          DEFAULT: '#DDD8CD',
-          strong: '#C8C1B4',
+          DEFAULT: '#E4E4DE',
+          strong: '#D0D0C8',
         },
       },
       fontFamily: {

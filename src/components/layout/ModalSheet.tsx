@@ -33,19 +33,19 @@ export function ModalSheet({ open, title, subtitle, onClose, children }: ModalSh
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex items-end justify-center bg-navy-deep/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-navy-deep/40 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="flex max-h-[86dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-2xl border border-rule/80 bg-paper shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between gap-2 border-b border-rule/80 bg-paper-surface px-4 py-3">
+      <div className="flex max-h-[86dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-2xl border border-rule bg-paper sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 border-b border-rule bg-paper-surface px-4 py-3">
           <div>
-            <h2 className="text-[14px] font-semibold tracking-[0.04em] text-navy">{title}</h2>
+            <h2 className="text-[14px] font-semibold tracking-tight text-navy">{title}</h2>
             {subtitle && (
-              <p className="text-[10px] tracking-[0.1em] text-ink-tertiary">{subtitle}</p>
+              <p className="text-[10px] tracking-widest text-ink-tertiary">{subtitle}</p>
             )}
           </div>
           <button

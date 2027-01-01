@@ -191,7 +191,7 @@ export function RecordTab({
     const isBeingEdited = editingId === log.id;
 
     return (
-      <li key={log.id} className={`px-4 py-3 ${isBeingEdited ? 'bg-navy-tint/45' : ''}`}>
+      <li key={log.id} className={`px-4 py-3 ${isBeingEdited ? 'bg-navy-tint/60' : ''}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="tabular-nums text-[12px] text-ink-tertiary">
@@ -202,7 +202,7 @@ export function RecordTab({
             </span>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="tabular-nums text-[15px] font-semibold text-navy">
+            <span className="tabular-nums text-[15px] font-semibold tracking-tight text-navy">
               {logMeta.hasDistance ? `${formatTenthsKm(log.distanceTenthsKm)} km` : '—'}
             </span>
             <span className="tabular-nums text-[11px] font-medium text-cedar-dark">
@@ -238,20 +238,20 @@ export function RecordTab({
   return (
     <div className="space-y-5">
       {/* Compact 3-second entry card */}
-      <section className="rounded-2xl border border-rule/70 bg-paper-surface p-4 shadow-sm">
+      <section className="rounded-2xl border border-rule bg-paper-surface p-4">
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-[14px] font-semibold tracking-[0.04em] text-navy">
+          <h2 className="text-[14px] font-semibold tracking-tight text-navy">
             {editingId ? '記録を編集' : '記録をつける'}
           </h2>
-          <span className="tabular-nums rounded-full bg-cedar-tint px-2.5 py-0.5 text-[12px] font-semibold text-cedar-dark">
+          <span className="tabular-nums rounded-full bg-cedar-tint px-2.5 py-0.5 text-[12px] font-semibold tracking-tight text-cedar-dark">
             {previewPoints !== null ? `+${formatPoints(previewPoints)}` : '—'}
           </span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* 4-button horizontal category selector */}
+          {/* Lightweight segmented category control */}
           <div
-            className="grid grid-cols-4 gap-1.5 rounded-xl bg-paper-subtle p-1"
+            className="grid grid-cols-4 gap-1 rounded-xl bg-paper-subtle p-1"
             role="group"
             aria-label="種目"
           >
@@ -262,10 +262,10 @@ export function RecordTab({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectCategory(item.id)}
-                  className={`min-h-[44px] rounded-lg px-1 text-[13px] font-medium transition-all ${
+                  className={`min-h-[44px] rounded-lg px-1 text-[13px] transition-colors ${
                     selected
-                      ? 'bg-navy text-paper-surface shadow-sm'
-                      : 'text-ink-secondary hover:text-navy'
+                      ? 'border border-rule/80 bg-paper-surface font-semibold text-navy'
+                      : 'font-medium text-ink-secondary hover:text-navy'
                   }`}
                 >
                   {item.shortLabel}
@@ -289,7 +289,7 @@ export function RecordTab({
                     setErrorMessage(null);
                   }}
                   placeholder="0.0"
-                  className="tabular-nums min-h-[50px] w-full bg-transparent text-[22px] font-semibold text-navy outline-none placeholder:text-ink-tertiary/45"
+                  className="tabular-nums min-h-[50px] w-full bg-transparent text-[24px] font-bold tracking-tight text-navy outline-none placeholder:text-ink-tertiary/40"
                 />
                 <span className="text-[13px] font-medium text-ink-secondary">km</span>
               </div>
@@ -305,7 +305,7 @@ export function RecordTab({
                     key={inc}
                     type="button"
                     onClick={() => handleAdjustDistance(inc)}
-                    className="tabular-nums min-h-[44px] rounded-xl border border-rule/90 bg-paper text-[13px] font-semibold text-navy shadow-sm transition-colors hover:border-navy/50 hover:bg-navy-tint/50 active:bg-navy active:text-paper-surface"
+                    className="tabular-nums min-h-[44px] rounded-xl border border-rule bg-paper text-[13px] font-semibold tracking-tight text-navy transition-colors hover:border-navy/45 hover:bg-navy-tint/60 active:bg-navy active:text-paper-surface"
                   >
                     +{inc}km
                   </button>
@@ -317,7 +317,7 @@ export function RecordTab({
                 <button
                   type="button"
                   onClick={() => handleAdjustDistance(-1)}
-                  className="tabular-nums min-h-[44px] rounded-full border border-rule/90 bg-paper px-4 text-[12px] font-medium text-ink-secondary transition-colors hover:border-rule-strong hover:text-navy"
+                  className="tabular-nums min-h-[44px] rounded-full border border-rule bg-paper px-4 text-[12px] font-medium text-ink-secondary transition-colors hover:border-rule-strong hover:text-navy"
                 >
                   -1km
                 </button>
@@ -327,7 +327,7 @@ export function RecordTab({
                     setDistanceInput('');
                     setErrorMessage(null);
                   }}
-                  className="min-h-[44px] rounded-full border border-rule/90 bg-paper px-4 text-[12px] text-ink-tertiary transition-colors hover:border-rule-strong hover:text-ink"
+                  className="min-h-[44px] rounded-full border border-rule bg-paper px-4 text-[12px] text-ink-tertiary transition-colors hover:border-rule-strong hover:text-ink"
                 >
                   クリア
                 </button>
@@ -340,7 +340,7 @@ export function RecordTab({
             <div>
               <label
                 htmlFor="log-date-input"
-                className="mb-1 block text-[11px] font-medium tracking-[0.06em] text-ink-tertiary"
+                className="mb-1 block text-[10px] font-medium tracking-widest text-ink-tertiary"
               >
                 日付
               </label>
@@ -356,7 +356,7 @@ export function RecordTab({
             <div>
               <label
                 htmlFor="log-memo-input"
-                className="mb-1 block text-[11px] font-medium tracking-[0.06em] text-ink-tertiary"
+                className="mb-1 block text-[10px] font-medium tracking-widest text-ink-tertiary"
               >
                 メモ（任意）
               </label>
@@ -385,7 +385,7 @@ export function RecordTab({
             <button
               type="submit"
               id="save-log-button"
-              className="min-h-[48px] flex-1 rounded-xl bg-navy px-4 text-[14px] font-medium tracking-[0.06em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
+              className="min-h-[48px] flex-1 rounded-xl bg-navy px-4 text-[14px] font-medium tracking-[0.04em] text-paper-surface transition-colors hover:bg-navy-deep"
             >
               {editingId ? '変更を保存' : '記録を保存'}
             </button>
@@ -407,7 +407,7 @@ export function RecordTab({
         <section
           role="alertdialog"
           aria-label="ポイント変動の確認"
-          className="rounded-2xl border border-cedar/40 bg-cedar-tint/70 p-4 text-[13px] text-ink shadow-sm"
+          className="rounded-2xl border border-cedar/40 bg-cedar-tint/70 p-4 text-[13px] text-ink"
         >
           <p className="font-medium text-cedar-dark">
             累計獲得ポイントが既消費を{' '}
@@ -418,7 +418,7 @@ export function RecordTab({
             <button
               type="button"
               onClick={handleConfirmPointDeficitAction}
-              className="min-h-[44px] rounded-xl bg-cedar-dark px-4 text-[12px] font-medium text-paper-surface shadow-sm"
+              className="min-h-[44px] rounded-xl bg-cedar-dark px-4 text-[12px] font-medium text-paper-surface"
             >
               続行する
             </button>
@@ -434,9 +434,11 @@ export function RecordTab({
       )}
 
       {/* Recent 3 logs + modal trigger */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">最近の記録</h2>
+          <h2 className="text-[11px] font-semibold tracking-widest text-ink-tertiary">
+            最近の記録
+          </h2>
           <span className="tabular-nums text-[11px] text-ink-tertiary">{logs.length} 件</span>
         </div>
 
@@ -446,7 +448,7 @@ export function RecordTab({
           </div>
         ) : (
           <>
-            <ul className="divide-y divide-rule/70 overflow-hidden rounded-2xl border border-rule/70 bg-paper-surface shadow-sm">
+            <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-paper-surface">
               {recentLogs.map((log) => renderLogRow(log))}
             </ul>
 
@@ -455,7 +457,7 @@ export function RecordTab({
                 type="button"
                 id="view-all-logs-button"
                 onClick={() => setAllLogsOpen(true)}
-                className="min-h-[44px] w-full rounded-xl border border-rule/80 bg-paper-surface px-4 text-[13px] font-medium text-navy shadow-sm transition-colors hover:border-navy/50 hover:bg-navy-tint/40"
+                className="min-h-[44px] w-full rounded-xl border border-rule bg-paper-surface px-4 text-[13px] font-medium text-navy transition-colors hover:border-navy/45 hover:bg-navy-tint/50"
               >
                 すべての記録を見る（全 {sortedLogs.length} 件）
               </button>
@@ -471,7 +473,7 @@ export function RecordTab({
         subtitle={`全 ${sortedLogs.length} 件`}
         onClose={() => setAllLogsOpen(false)}
       >
-        <ul className="divide-y divide-rule/70 overflow-hidden rounded-2xl border border-rule/70 bg-paper-surface shadow-sm">
+        <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-paper-surface">
           {sortedLogs.map((log) => renderLogRow(log))}
         </ul>
       </ModalSheet>
