@@ -1,7 +1,7 @@
 export const APP_CONFIG = {
-  /** Single source of truth for the application display name (easy to rename later). */
-  appName: '艇庫ログ（仮称）',
-  shortName: '艇庫ログ',
+  /** Single source of truth for the application display name. */
+  appName: 'ローログ',
+  shortName: 'ローログ',
   subtitle: 'BOATHOUSE LOGBOOK',
   version: '0.7.0',
   storageKey: 'boathouse_log_save_v1',

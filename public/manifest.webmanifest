@@ -1,0 +1,11 @@
+{
+  "name": "ローログ",
+  "short_name": "ローログ",
+  "description": "乗艇・エルゴの漕破距離を積み上げ、静かな木造艇庫と日本のボート聖地を巡るローカル完結トレーニング記録帳。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F6F3",
+  "theme_color": "#F6F6F3"
+}
