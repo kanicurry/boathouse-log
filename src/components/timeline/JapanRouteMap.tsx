@@ -227,19 +227,24 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
         </div>
       </div>
 
-      {/* Single quiet readout card for the tapped pin */}
-      <div className="flex items-baseline justify-between gap-2 rounded-xl border border-rule/80 bg-paper-surface px-4 py-3 text-[12px] shadow-sm">
-        <p className="min-w-0 truncate font-medium text-navy">
-          <span className="tabular-nums mr-1.5 text-[11px] text-ink-tertiary">
-            {String(selectedEntry.stop.index).padStart(2, '0')}
-          </span>
-          {selectedEntry.stop.name}
-          <span className="ml-1 text-[11px] font-normal text-ink-tertiary">
-            （{selectedEntry.stop.prefecture}）
-          </span>
-        </p>
-        <p className="tabular-nums shrink-0 text-[11px] font-medium text-cedar-dark">
-          {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
+      {/* Quiet readout card for the tapped pin with 1-line location description */}
+      <div className="space-y-1.5 rounded-xl border border-rule/80 bg-paper-surface px-4 py-3 text-[12px] shadow-sm">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="min-w-0 truncate font-medium text-navy">
+            <span className="tabular-nums mr-1.5 text-[11px] text-ink-tertiary">
+              {String(selectedEntry.stop.index).padStart(2, '0')}
+            </span>
+            {selectedEntry.stop.name}
+            <span className="ml-1 text-[11px] font-normal text-ink-tertiary">
+              （{selectedEntry.stop.prefecture}）
+            </span>
+          </p>
+          <p className="tabular-nums shrink-0 text-[11px] font-medium text-cedar-dark">
+            {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
+          </p>
+        </div>
+        <p className="text-[11.5px] leading-relaxed text-ink-secondary">
+          {selectedEntry.stop.description}
         </p>
       </div>
     </div>

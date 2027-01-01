@@ -59,7 +59,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     name: 'ホースリール',
     categoryLabel: '整備',
     price: 520,
-    description: '泥や塩気をすぐ洗い流せる。レールとリガーの手入れが楽になる。',
+    description: '泥や塩気をすぐ流せる。レールとリガーの手入れが早い。',
     chalkboardNote: '冬場は使用後に水抜きを忘れずに。',
   },
   {
@@ -76,7 +76,7 @@ export const STANDARD_EQUIPMENT: readonly EquipmentItem[] = [
     name: '軒下の作業灯',
     categoryLabel: '照明',
     price: 720,
-    description: '夜明け前や夕暮れの出艇準備で眩しすぎない、落ち着いた電球色の灯り。',
+    description: '薄暗い時間帯の準備でも眩しすぎない、電球色の軒下灯。',
     chalkboardNote: '5時台の空に、軒先の灯りだけがよく似合う。',
     equipSlot: 'fixture',
   },

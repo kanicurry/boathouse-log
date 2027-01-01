@@ -46,16 +46,16 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
 
         <section className="space-y-1.5 rounded-2xl border border-rule/70 bg-paper-surface p-3.5 shadow-sm">
           <h3 className="text-[12px] font-semibold tracking-[0.04em] text-navy">
-            掘り出し物・艇庫に飾る
+            掘り出し物・ホームに展示
           </h3>
           <ul className="list-disc space-y-1 pl-4">
             <li>
               <strong className="font-medium text-ink">掘り出し物</strong>
-              ：時間や曜日ではなく、記録を3回保存するたびに入れ替わります。未購入の品も再び巡ってきます。
+              ：時間や曜日ではなく、記録を3回保存するたびに入れ替わります。未入手の品も再び巡ってきます。
             </li>
             <li>
-              <strong className="font-medium text-ink">艇庫に飾る</strong>
-              ：購入済みの対象備品は3スロット（艇／オール／小物）でホーム画面の艇庫に飾れます。
+              <strong className="font-medium text-ink">ホームに展示</strong>
+              ：所有済の対象備品は3スロット（艇／オール／小物）でホーム画面に展示できます。
             </li>
           </ul>
         </section>

@@ -140,7 +140,7 @@ export function buildChronicle(
       date: purchase.purchasedAt,
       kind: 'equipment',
       label: '設備',
-      title: `「${itemName}」を艇庫に据え付けた`,
+      title: `「${itemName}」を入手した`,
       detail: note ?? undefined,
       sortOrder: seq,
     });

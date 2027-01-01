@@ -209,7 +209,7 @@ export function App() {
         },
       ],
     }));
-    showToast(`「${offer.name}」を艇庫に据え付けました。`);
+    showToast(`「${offer.name}」を入手しました。`);
   }
 
   function handleBuyStandard(itemId: string, price: number) {
@@ -229,7 +229,7 @@ export function App() {
         },
       ],
     }));
-    showToast(`「${item?.name ?? itemId}」を艇庫に据え付けました。`);
+    showToast(`「${item?.name ?? itemId}」を交換しました。`);
   }
 
   function handleToggleEquip(itemId: string) {
@@ -247,8 +247,8 @@ export function App() {
 
     showToast(
       wasEquipped
-        ? `「${itemName}」の飾りを外しました。`
-        : `「${itemName}」を艇庫に飾りました。`,
+        ? `「${itemName}」の展示を外しました。`
+        : `「${itemName}」をホームに展示しました。`,
     );
   }
 

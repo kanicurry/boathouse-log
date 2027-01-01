@@ -87,6 +87,9 @@ export interface BoathouseGrade {
   architecturalNote: string;
 }
 
+export const WATER_TYPES = ['river', 'lake', 'mountain', 'sea'] as const;
+export type WaterType = (typeof WATER_TYPES)[number];
+
 export interface RouteStop {
   index: number;
   id: string;
@@ -96,6 +99,8 @@ export interface RouteStop {
   distanceTenthsKm: number;
   lat: number;
   lng: number;
+  waterType: WaterType;
+  description: string;
   boathouseLevel?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   stayLabel?: string;
   isFinale?: boolean;

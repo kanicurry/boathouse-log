@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SkyPreference } from '../../storage/preferences';
-import type { BoathouseGrade, EquippedSlots } from '../../types/domain';
+import type { BoathouseGrade, EquippedSlots, WaterType } from '../../types/domain';
 
 type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
 
@@ -100,9 +100,40 @@ export function resolveTimeOfDay(hour: number): TimeOfDay {
   return 'night';
 }
 
+function resolveWaterColors(
+  timeOfDay: TimeOfDay,
+  waterType: WaterType,
+  fallbackTop: string,
+  fallbackBottom: string,
+): { top: string; bottom: string } {
+  if (waterType === 'mountain') {
+    const map: Record<TimeOfDay, { top: string; bottom: string }> = {
+      morning: { top: '#95AAB3', bottom: '#68808C' },
+      day: { top: '#7F99A8', bottom: '#4F6A7B' },
+      evening: { top: '#687986', bottom: '#364857' },
+      night: { top: '#142333', bottom: '#0B1520' },
+    };
+    return map[timeOfDay];
+  }
+  if (waterType === 'sea') {
+    const map: Record<TimeOfDay, { top: string; bottom: string }> = {
+      morning: { top: '#A0BED4', bottom: '#6F98B6' },
+      day: { top: '#83A9C7', bottom: '#4E799B' },
+      evening: { top: '#728BA2', bottom: '#3B556D' },
+      night: { top: '#162C44', bottom: '#0D1B2C' },
+    };
+    return map[timeOfDay];
+  }
+  return { top: fallbackTop, bottom: fallbackBottom };
+}
+
 export interface BoathouseSceneProps {
   grade: BoathouseGrade;
   equippedSlots?: EquippedSlots;
+  /** Current pilgrimage stop water environment (river, lake, mountain, sea). */
+  waterType?: WaterType;
+  /** Current pilgrimage location name shown in footer caption. */
+  locationName?: string;
   /** Optional user-selected sky override ('auto' follows device clock). */
   skyPreference?: SkyPreference;
   /** Optional hour (0-23) override for deterministic preview/testing. Defaults to device clock. */
@@ -113,11 +144,13 @@ export interface BoathouseSceneProps {
 
 /**
  * 7-stage riverside boathouse SVG with rounded line quality, natural atmosphere,
- * and prominent 3-slot display accents that stay legible across all times of day.
+ * location-aware waterType scenery, and prominent 3-slot display accents.
  */
 export function BoathouseScene({
   grade,
   equippedSlots,
+  waterType = 'river',
+  locationName = '戸田',
   skyPreference = 'auto',
   hour,
   artworkOverride,
@@ -126,6 +159,7 @@ export function BoathouseScene({
   const timeOfDay: TimeOfDay =
     skyPreference !== 'auto' ? skyPreference : resolveTimeOfDay(resolvedHour);
   const theme = SKY_THEMES[timeOfDay];
+  const waterColors = resolveWaterColors(timeOfDay, waterType, theme.waterTop, theme.waterBottom);
 
   if (artworkOverride) {
     return (
@@ -151,6 +185,7 @@ export function BoathouseScene({
   const boatDecor = equippedSlots?.boat ?? null;
   const oarDecor = equippedSlots?.oar ?? null;
   const fixtureDecor = equippedSlots?.fixture ?? null;
+  const gradientIdSuffix = `${timeOfDay}-${waterType}`;
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-rule/80 bg-paper-surface shadow-sm">
@@ -160,22 +195,22 @@ export function BoathouseScene({
         strokeLinecap="round"
         strokeLinejoin="round"
         role="img"
-        aria-label={`艇庫ステージ Lv.${grade.level} ${grade.name}（${theme.label}の川面と岸辺）`}
+        aria-label={`艇庫ステージ Lv.${grade.level} ${grade.name}（${locationName}・${theme.label}の水面）`}
       >
         <defs>
-          <linearGradient id={`sky-${timeOfDay}`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`sky-${gradientIdSuffix}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={theme.skyTop} />
             <stop offset="55%" stopColor={theme.skyMid} />
             <stop offset="100%" stopColor={theme.skyBottom} />
           </linearGradient>
-          <linearGradient id={`water-${timeOfDay}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={theme.waterTop} />
-            <stop offset="100%" stopColor={theme.waterBottom} />
+          <linearGradient id={`water-${gradientIdSuffix}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={waterColors.top} />
+            <stop offset="100%" stopColor={waterColors.bottom} />
           </linearGradient>
         </defs>
 
         {/* Sky */}
-        <rect x="0" y="0" width="360" height="142" fill={`url(#sky-${timeOfDay})`} />
+        <rect x="0" y="0" width="360" height="142" fill={`url(#sky-${gradientIdSuffix})`} />
 
         {/* Subtle celestial disc */}
         <circle
@@ -186,37 +221,97 @@ export function BoathouseScene({
           opacity={theme.sunOrMoonOpacity}
         />
 
-        {/* Distant layered mountain ridge */}
-        <path
-          d="M0 118 Q42 98 92 110 T184 102 T284 111 T360 105 L360 138 L0 138 Z"
-          fill={theme.mountainFar}
-          opacity={0.48}
-        />
-        <path
-          d="M0 125 Q54 114 114 121 T228 117 T360 122 L360 138 L0 138 Z"
-          fill={theme.mountainNear}
-          opacity={0.45}
-        />
+        {/* ===== DISTANT SCENERY VARIATIONS BY WATER TYPE ===== */}
+        {waterType === 'river' && (
+          <g>
+            {/* Gentle embankment & calm riverside trees */}
+            <path
+              d="M0 130 Q78 126 164 129 T360 128 L360 140 L0 140 Z"
+              fill={theme.horizonBank}
+              opacity={0.52}
+            />
+            <g fill={theme.treeColor} opacity={0.46}>
+              <ellipse cx="22" cy="126" rx="7" ry="4.4" />
+              <ellipse cx="34" cy="127" rx="5.5" ry="3.6" />
+              <ellipse cx="64" cy="128" rx="6" ry="3.4" />
+              <ellipse cx="82" cy="127" rx="4.5" ry="3.1" />
+              <ellipse cx="332" cy="127" rx="6.5" ry="3.9" />
+              <ellipse cx="346" cy="126" rx="7.5" ry="4.5" />
+            </g>
+          </g>
+        )}
 
-        {/* Far riverbank & minimal tree silhouettes */}
-        <path
-          d="M0 131 Q72 127 148 130 T300 129 L360 130 L360 140 L0 140 Z"
-          fill={theme.horizonBank}
-          opacity={0.55}
-        />
-        <g fill={theme.treeColor} opacity={0.48}>
-          <ellipse cx="22" cy="126" rx="7" ry="4.5" />
-          <ellipse cx="34" cy="127" rx="5.5" ry="3.8" />
-          <ellipse cx="64" cy="128" rx="6" ry="3.5" />
-          <ellipse cx="82" cy="127" rx="4.5" ry="3.2" />
-          <ellipse cx="332" cy="127" rx="6.5" ry="4" />
-          <ellipse cx="346" cy="126" rx="7.5" ry="4.6" />
-        </g>
+        {waterType === 'lake' && (
+          <g>
+            {/* Soft rolling mountain ranges across wide calm lake */}
+            <path
+              d="M0 118 Q44 96 96 109 T190 99 T288 109 T360 103 L360 138 L0 138 Z"
+              fill={theme.mountainFar}
+              opacity={0.52}
+            />
+            <path
+              d="M0 124 Q58 111 124 120 T238 115 T360 121 L360 138 L0 138 Z"
+              fill={theme.mountainNear}
+              opacity={0.48}
+            />
+            <path
+              d="M0 133 Q92 131 196 133 T360 132 L360 140 L0 140 Z"
+              fill={theme.horizonBank}
+              opacity={0.45}
+            />
+          </g>
+        )}
 
-        {/* River surface */}
-        <rect x="0" y="138" width="360" height="64" fill={`url(#water-${timeOfDay})`} />
+        {waterType === 'mountain' && (
+          <g>
+            {/* Higher valley slopes framing both sides of the dam lake */}
+            <path
+              d="M0 78 Q42 86 88 108 Q134 124 182 118 Q242 106 300 84 Q332 74 360 76 L360 139 L0 139 Z"
+              fill={theme.mountainFar}
+              opacity={0.62}
+            />
+            <path
+              d="M0 94 Q50 104 102 122 Q160 132 224 124 Q288 106 360 92 L360 139 L0 139 Z"
+              fill={theme.mountainNear}
+              opacity={0.66}
+            />
+            <path
+              d="M0 124 Q64 126 128 134 L360 134 L360 140 L0 140 Z"
+              fill={theme.treeColor}
+              opacity={0.5}
+            />
+          </g>
+        )}
 
-        {/* Subtle sunlight/moonlight shimmer band on river */}
+        {waterType === 'sea' && (
+          <g>
+            {/* Wide open horizon with faint coastal haze band */}
+            <rect x="0" y="131" width="360" height="7" fill={theme.skyBottom} opacity={0.35} />
+            <line
+              x1="0"
+              y1="138"
+              x2="360"
+              y2="138"
+              stroke={theme.horizonBank}
+              strokeWidth="1"
+              opacity={0.55}
+            />
+          </g>
+        )}
+
+        {/* Water surface */}
+        <rect x="0" y="138" width="360" height="64" fill={`url(#water-${gradientIdSuffix})`} />
+
+        {/* Subtle mountain shadow reflection on calm dam lake */}
+        {waterType === 'mountain' && (
+          <path
+            d="M0 138 L360 138 L360 162 Q280 156 184 148 Q84 156 0 164 Z"
+            fill={theme.treeColor}
+            opacity={theme.isNight ? 0.22 : 0.14}
+          />
+        )}
+
+        {/* Subtle sunlight/moonlight shimmer band on water */}
         <g stroke={theme.sunOrMoonColor} strokeWidth="0.9" opacity={theme.isNight ? 0.24 : 0.32}>
           <line
             x1={timeOfDay === 'evening' ? 42 : 272}
@@ -238,17 +333,34 @@ export function BoathouseScene({
           />
         </g>
 
-        {/* Soft rounded water ripples */}
-        <g stroke={theme.ripple} strokeWidth="0.95" opacity={theme.isNight ? 0.26 : 0.45}>
-          <line x1="12" y1="149" x2="78" y2="149" />
-          <line x1="128" y1="154" x2="196" y2="154" />
-          <line x1="238" y1="150" x2="326" y2="150" />
-          <line x1="28" y1="164" x2="108" y2="164" />
-          <line x1="168" y1="169" x2="262" y2="169" />
-          <line x1="56" y1="179" x2="146" y2="179" />
-          <line x1="210" y1="185" x2="318" y2="185" />
-          <line x1="24" y1="192" x2="96" y2="192" />
-        </g>
+        {/* Water ripples or gentle coastal swells */}
+        {waterType === 'sea' ? (
+          <g
+            fill="none"
+            stroke={theme.ripple}
+            strokeWidth="1.05"
+            opacity={theme.isNight ? 0.3 : 0.5}
+          >
+            <path d="M8 149 Q28 146 48 149 T88 149" />
+            <path d="M126 155 Q150 152 174 155 T222 155" />
+            <path d="M250 150 Q274 147 298 150 T346 150" />
+            <path d="M22 167 Q48 163.5 74 167 T126 167" />
+            <path d="M168 173 Q196 169.5 224 173 T280 173" />
+            <path d="M44 185 Q74 181.5 104 185 T164 185" />
+            <path d="M214 191 Q244 187.5 274 191 T334 191" />
+          </g>
+        ) : (
+          <g stroke={theme.ripple} strokeWidth="0.95" opacity={theme.isNight ? 0.26 : 0.45}>
+            <line x1="12" y1="149" x2="78" y2="149" />
+            <line x1="128" y1="154" x2="196" y2="154" />
+            <line x1="238" y1="150" x2="326" y2="150" />
+            <line x1="28" y1="164" x2="108" y2="164" />
+            <line x1="168" y1="169" x2="262" y2="169" />
+            <line x1="56" y1="179" x2="146" y2="179" />
+            <line x1="210" y1="185" x2="318" y2="185" />
+            <line x1="24" y1="192" x2="96" y2="192" />
+          </g>
+        )}
 
         {/* Near riverbank & embankment (anchor line y=138) */}
         <path d="M84 138 L360 138 L360 146 L72 146 Z" fill={groundColor} />
@@ -829,9 +941,11 @@ export function BoathouseScene({
       </svg>
 
       {/* Quiet caption footer */}
-      <div className="flex items-center justify-between border-t border-rule/70 bg-paper-surface px-3.5 py-2 text-[11px] tracking-wider text-ink-tertiary">
-        <span className="tabular-nums font-medium">STAGE 0{grade.level} / 07</span>
-        <span>{theme.label}の川面</span>
+      <div className="flex items-center justify-between gap-2 border-t border-rule/70 bg-paper-surface px-3.5 py-2 text-[11px] tracking-wider text-ink-tertiary">
+        <span className="tabular-nums shrink-0 font-medium">STAGE 0{grade.level} / 07</span>
+        <span className="truncate">
+          {locationName} · {theme.label}の水面
+        </span>
       </div>
     </div>
   );

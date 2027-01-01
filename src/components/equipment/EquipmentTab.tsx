@@ -16,7 +16,7 @@ import {
 } from '../../types/domain';
 import { ModalSheet } from '../layout/ModalSheet';
 
-type EquipmentFilter = 'exchange' | 'decorate' | 'owned';
+type EquipmentFilter = 'exchange' | 'display' | 'owned';
 
 interface DisplayItem {
   id: string;
@@ -42,7 +42,7 @@ interface EquipmentTabProps {
 
 const FILTER_TABS: readonly { key: EquipmentFilter; label: string }[] = [
   { key: 'exchange', label: '交換' },
-  { key: 'decorate', label: '飾る' },
+  { key: 'display', label: '展示' },
   { key: 'owned', label: '所有済' },
 ];
 
@@ -87,7 +87,7 @@ export function EquipmentTab({
 
   const filteredItems = catalogItems.filter((item) => {
     if (filter === 'exchange') return !item.owned && !item.isUnique;
-    if (filter === 'decorate') return item.owned && item.equipSlot !== undefined;
+    if (filter === 'display') return item.owned && item.equipSlot !== undefined;
     return item.owned;
   });
 
@@ -102,11 +102,11 @@ export function EquipmentTab({
 
   return (
     <div className="space-y-5">
-      {/* Top 3-slot summary showing what is currently displayed (2-line wrap, tappable for detail) */}
+      {/* Top 3-slot summary showing currently displayed items (2-line wrap, tappable for detail) */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
           <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">
-            現在飾っている備品
+            現在展示している備品
           </h2>
           <span className="text-[10px] text-ink-tertiary">タップで詳細</span>
         </div>
@@ -149,7 +149,7 @@ export function EquipmentTab({
         </div>
       </section>
 
-      {/* Single-slot Bargain section (clean & minimal when unpurchased; flavor text unlocks on purchase) */}
+      {/* Single-slot Bargain section */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between px-1">
           <h2 className="text-[13px] font-semibold tracking-[0.04em] text-navy">掘り出し物</h2>
@@ -189,7 +189,7 @@ export function EquipmentTab({
                   onClick={() => onBuyBargain(bargainState.offer, bargainState.cycleIndex)}
                   className="min-h-[44px] w-full rounded-xl bg-navy px-4 text-[13px] font-medium tracking-[0.04em] text-paper-surface shadow-sm transition-colors hover:bg-navy-deep"
                 >
-                  艇庫へ据え付ける（{formatPoints(bargainState.offer.price)}）
+                  入手する（{formatPoints(bargainState.offer.price)}）
                 </button>
               ) : (
                 <button
@@ -206,7 +206,7 @@ export function EquipmentTab({
 
         {bargainState.status === 'claimed' && (
           <div className="rounded-2xl border border-rule/70 bg-paper-surface px-4 py-3.5 text-[13px] text-navy shadow-sm">
-            「{bargainState.claimedItemName}」を据え付け済み
+            「{bargainState.claimedItemName}」は所有済
           </div>
         )}
 
@@ -217,7 +217,7 @@ export function EquipmentTab({
         )}
       </section>
 
-      {/* 3-role pill filter tabs: 交換 / 飾る / 所有済 */}
+      {/* 3-role pill filter tabs: 交換 / 展示 / 所有済 */}
       <section className="space-y-3">
         <div className="flex gap-1.5" role="tablist" aria-label="備品フィルタ">
           {FILTER_TABS.map((tab) => {
@@ -245,8 +245,8 @@ export function EquipmentTab({
           <div className="rounded-2xl border border-dashed border-rule-strong bg-paper-surface/70 px-4 py-7 text-center text-[12.5px] text-ink-secondary">
             {filter === 'exchange'
               ? '定番カタログの備品はすべて交換済みです。'
-              : filter === 'decorate'
-                ? '飾れる備品をまだ所有していません。'
+              : filter === 'display'
+                ? '展示できる備品をまだ所有していません。'
                 : 'まだ備品を所有していません。'}
           </div>
         ) : (
@@ -255,7 +255,7 @@ export function EquipmentTab({
               const equipped = isItemEquipped(equippedSlots, item.id);
               const canAfford = availablePoints >= item.price;
 
-              // Role 1: 交換 (unpurchased standard equipment — minimal: name, tag, price, button)
+              // Role 1: 交換 (unpurchased standard items)
               if (filter === 'exchange') {
                 return (
                   <li
@@ -299,8 +299,8 @@ export function EquipmentTab({
                 );
               }
 
-              // Role 2: 飾る (owned equippable items — minimal: name, slot tag, equip toggle; tap row for story)
-              if (filter === 'decorate') {
+              // Role 2: 展示 (owned displayable items)
+              if (filter === 'display') {
                 return (
                   <li
                     key={item.id}
@@ -330,20 +330,20 @@ export function EquipmentTab({
                         type="button"
                         onClick={() => onToggleEquip(item.id)}
                         aria-pressed={equipped}
-                        className={`min-h-[44px] min-w-[92px] shrink-0 rounded-xl px-3 text-[12px] font-semibold transition-all ${
+                        className={`min-h-[44px] min-w-[96px] shrink-0 rounded-xl px-3 text-[12px] font-semibold transition-all ${
                           equipped
                             ? 'bg-cedar text-paper-surface shadow-sm hover:bg-cedar-dark'
                             : 'border border-navy bg-paper-surface text-navy hover:bg-navy-tint/60'
                         }`}
                       >
-                        {equipped ? '飾り中' : '艇庫に飾る'}
+                        {equipped ? '展示中' : 'ホームに展示'}
                       </button>
                     </div>
                   </li>
                 );
               }
 
-              // Role 3: 所有済 (all owned items — minimal row; tap to read flavor text & chalkboard note)
+              // Role 3: 所有済 (all owned items; tap row for flavor story)
               return (
                 <li
                   key={item.id}
@@ -372,7 +372,7 @@ export function EquipmentTab({
                           : 'bg-navy-tint text-navy'
                       }`}
                     >
-                      {equipped ? '飾り中' : '据付済'}
+                      {equipped ? '展示中' : '所有済'}
                     </span>
                   </button>
                 </li>
@@ -382,7 +382,7 @@ export function EquipmentTab({
         )}
       </section>
 
-      {/* Owned equipment detail modal (flavor text + chalkboard note + equip toggle) */}
+      {/* Owned equipment detail modal */}
       <ModalSheet
         open={detailItem !== null}
         title={detailItem?.name ?? ''}
@@ -426,8 +426,8 @@ export function EquipmentTab({
                 }`}
               >
                 {isItemEquipped(equippedSlots, detailItem.id)
-                  ? '飾りを外す'
-                  : '艇庫に飾る'}
+                  ? '展示を外す'
+                  : 'ホームに展示'}
               </button>
             )}
           </div>

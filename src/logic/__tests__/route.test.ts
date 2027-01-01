@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTE_STOPS } from '../../data/route';
+import { WATER_TYPES } from '../../types/domain';
 import { detectNewRouteArrival, getRouteStatus } from '../route';
 
 describe('Japan rowing pilgrimage 33-stop route', () => {
@@ -13,6 +14,20 @@ describe('Japan rowing pilgrimage 33-stop route', () => {
     for (let i = 1; i < ROUTE_STOPS.length; i += 1) {
       expect(ROUTE_STOPS[i]!.distanceKm).toBeGreaterThan(ROUTE_STOPS[i - 1]!.distanceKm);
     }
+  });
+
+  it('defines valid waterType and non-empty description for all 33 stops', () => {
+    const validTypes = new Set<string>(WATER_TYPES);
+    const usedTypes = new Set<string>();
+
+    for (const stop of ROUTE_STOPS) {
+      expect(validTypes.has(stop.waterType)).toBe(true);
+      expect(stop.description.trim().length).toBeGreaterThan(0);
+      usedTypes.add(stop.waterType);
+    }
+
+    // Ensure all 4 water environment types are represented across the 33 stops
+    expect(usedTypes).toEqual(validTypes);
   });
 
   it('handles normal boundary transitions accurately', () => {

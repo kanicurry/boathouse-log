@@ -89,6 +89,8 @@ export function BoathouseTab({
         <BoathouseScene
           grade={boathouse.grade}
           equippedSlots={equippedSlots}
+          waterType={route.currentStop.waterType}
+          locationName={route.currentStop.name}
           skyPreference={skyPreference}
         />
         {equippedNames.length > 0 && (
