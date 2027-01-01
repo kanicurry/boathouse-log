@@ -11,13 +11,19 @@ import {
   TimelineTabIcon,
 } from '../icons/MinimalIcons';
 
+export interface ToastState {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
 interface AppShellProps {
   activeTab: TabKey;
   availablePoints: number;
   onSelectTab: (tab: TabKey) => void;
   onOpenGuide: () => void;
   onOpenSettings: () => void;
-  toastMessage: string | null;
+  toast: ToastState | null;
   children: ReactNode;
 }
 
@@ -47,7 +53,7 @@ export function AppShell({
   onSelectTab,
   onOpenGuide,
   onOpenSettings,
-  toastMessage,
+  toast,
   children,
 }: AppShellProps) {
   return (
@@ -84,7 +90,7 @@ export function AppShell({
                 type="button"
                 id="header-settings-button"
                 onClick={onOpenSettings}
-                aria-label="データ管理と引き継ぎ"
+                aria-label="設定とデータ管理"
                 className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-paper-subtle hover:text-navy"
               >
                 <SettingsIcon className="h-[19px] w-[19px]" />
@@ -96,15 +102,26 @@ export function AppShell({
         {/* Main scrolling content */}
         <main className="flex-1 px-4 pb-28 pt-4">{children}</main>
 
-        {/* Subtle rounded toast */}
-        {toastMessage && (
+        {/* Subtle rounded toast with optional Undo action */}
+        {toast && (
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed bottom-[80px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2"
+            className={`fixed bottom-[80px] left-1/2 z-30 w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2 ${
+              toast.actionLabel ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
           >
-            <div className="rounded-xl bg-navy px-4 py-2.5 text-[12px] leading-snug text-paper-surface shadow-md">
-              {toastMessage}
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-navy px-4 py-2 text-[12px] leading-snug text-paper-surface shadow-md">
+              <span className="py-1">{toast.message}</span>
+              {toast.actionLabel && toast.onAction && (
+                <button
+                  type="button"
+                  onClick={toast.onAction}
+                  className="min-h-[38px] shrink-0 rounded-lg bg-paper-surface/15 px-3 text-[12px] font-semibold text-paper-surface transition-colors hover:bg-paper-surface/25"
+                >
+                  {toast.actionLabel}
+                </button>
+              )}
             </div>
           </div>
         )}

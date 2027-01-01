@@ -55,9 +55,12 @@ export function EquipmentTab({
   onBuyStandard,
   onToggleEquip,
 }: EquipmentTabProps) {
-  const [filter, setFilter] = useState<EquipmentFilter>('exchange');
-  const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const ownedIds = new Set(purchases.map((p) => p.itemId));
+  const hasUnownedStandard = STANDARD_EQUIPMENT.some((item) => !ownedIds.has(item.id));
+  const [filter, setFilter] = useState<EquipmentFilter>(() =>
+    hasUnownedStandard ? 'exchange' : 'display',
+  );
+  const [detailItemId, setDetailItemId] = useState<string | null>(null);
 
   // Standard catalog + owned one-of-a-kind bargains (no X/15 denominator)
   const catalogItems: DisplayItem[] = [

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoathouseTab } from './components/boathouse/BoathouseTab';
 import { EquipmentTab } from './components/equipment/EquipmentTab';
-import { AppShell } from './components/layout/AppShell';
+import { AppShell, type ToastState } from './components/layout/AppShell';
 import { ArrivalModal } from './components/modals/ArrivalModal';
 import { GuideModal } from './components/modals/GuideModal';
 import { SettingsModal } from './components/modals/SettingsModal';
@@ -18,15 +18,21 @@ import { calculateLogPoints, calculateTotals } from './logic/points';
 import {
   detectNewRouteArrival,
   getRouteStatus,
+  getUnlockedWaterTypes,
   type RouteArrivalEvent,
 } from './logic/route';
 import {
+  loadLastCategory,
   loadSkyPreference,
+  loadWaterPreference,
+  persistLastCategory,
   persistSkyPreference,
+  persistWaterPreference,
   type SkyPreference,
+  type WaterPreference,
 } from './storage/preferences';
 import { loadSaveData, persistSaveData } from './storage/repository';
-import type { SaveData, TabKey, TrainingLog } from './types/domain';
+import type { LogCategory, SaveData, TabKey, TrainingLog, WaterType } from './types/domain';
 
 function createLogId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -38,12 +44,16 @@ function createLogId(): string {
 export function App() {
   const [saveData, setSaveData] = useState<SaveData>(() => loadSaveData());
   const [skyPreference, setSkyPreference] = useState<SkyPreference>(() => loadSkyPreference());
+  const [waterPreference, setWaterPreference] = useState<WaterPreference>(() =>
+    loadWaterPreference(),
+  );
+  const [lastCategory, setLastCategory] = useState<LogCategory>(() => loadLastCategory());
   const [activeTab, setActiveTab] = useState<TabKey>('boathouse');
   const [timelineSubTab, setTimelineSubTab] = useState<TimelineSubTab>('map');
   const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [arrivalEvent, setArrivalEvent] = useState<RouteArrivalEvent | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -58,16 +68,35 @@ export function App() {
     persistSkyPreference(skyPreference);
   }, [skyPreference]);
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      toastTimerRef.current = null;
-    }, 3200);
-  }, []);
+  useEffect(() => {
+    persistWaterPreference(waterPreference);
+  }, [waterPreference]);
+
+  useEffect(() => {
+    persistLastCategory(lastCategory);
+  }, [lastCategory]);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      options?: { actionLabel?: string; onAction?: () => void; durationMs?: number },
+    ) => {
+      setToast({
+        message,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      const duration = options?.durationMs ?? (options?.actionLabel ? 4800 : 3200);
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, duration);
+    },
+    [],
+  );
 
   useEffect(() => {
     return () => {
@@ -96,6 +125,16 @@ export function App() {
     () => getRouteStatus(totals.rowingDistanceTenthsKm),
     [totals.rowingDistanceTenthsKm],
   );
+
+  const unlockedWaterTypes = useMemo(
+    () => getUnlockedWaterTypes(totals.rowingDistanceTenthsKm),
+    [totals.rowingDistanceTenthsKm],
+  );
+
+  const effectiveWaterType: WaterType =
+    waterPreference !== 'auto' && unlockedWaterTypes.has(waterPreference)
+      ? waterPreference
+      : route.currentStop.waterType;
 
   const bargainState = useMemo(
     () => getBargainSlotState(saveData.logSaveCount, saveData.purchases),
@@ -147,8 +186,10 @@ export function App() {
       prevRowingTenthsKm,
       nextRowingTenthsKm: nextTotals.rowingDistanceTenthsKm,
       arrivedDate: draft.date,
+      nextLogs,
     });
 
+    setLastCategory(draft.category);
     setSaveData((prev) => ({
       ...prev,
       logSaveCount: prev.logSaveCount + 1,
@@ -185,11 +226,34 @@ export function App() {
   }
 
   function handleDeleteLog(id: string) {
+    const deletedIndex = saveData.logs.findIndex((log) => log.id === id);
+    const deletedLog = deletedIndex >= 0 ? saveData.logs[deletedIndex] : undefined;
+    if (!deletedLog) return;
+
     setSaveData((prev) => ({
       ...prev,
       logs: prev.logs.filter((log) => log.id !== id),
     }));
-    showToast('記録を削除しました。');
+
+    showToast('記録を削除しました。', {
+      actionLabel: '元に戻す',
+      durationMs: 4800,
+      onAction: () => {
+        setSaveData((prev) => {
+          if (prev.logs.some((l) => l.id === deletedLog.id)) {
+            return prev;
+          }
+          const restored = [...prev.logs];
+          const insertAt = Math.min(deletedIndex, restored.length);
+          restored.splice(insertAt, 0, deletedLog);
+          return {
+            ...prev,
+            logs: restored,
+          };
+        });
+        showToast('記録を元に戻しました。');
+      },
+    });
   }
 
   function handleBuyBargain(offer: BargainOffer, cycleIndex: number) {
@@ -272,7 +336,7 @@ export function App() {
         onSelectTab={handleSelectTab}
         onOpenGuide={() => setGuideOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
-        toastMessage={toastMessage}
+        toast={toast}
       >
         {activeTab === 'boathouse' && (
           <BoathouseTab
@@ -280,6 +344,7 @@ export function App() {
             route={route}
             equippedSlots={saveData.equippedSlots}
             skyPreference={skyPreference}
+            effectiveWaterType={effectiveWaterType}
             headlineNote={headlineNote}
             monthlyRowingTenthsKm={totals.monthlyRowingDistanceTenthsKm}
             ownedEquipmentCount={saveData.purchases.length}
@@ -289,6 +354,7 @@ export function App() {
 
         {activeTab === 'record' && (
           <RecordTab
+            defaultCategory={lastCategory}
             logs={saveData.logs}
             purchases={saveData.purchases}
             onSaveNewLog={handleSaveNewLog}
@@ -327,9 +393,12 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         skyPreference={skyPreference}
         onChangeSkyPreference={setSkyPreference}
+        waterPreference={waterPreference}
+        unlockedWaterTypes={unlockedWaterTypes}
+        onChangeWaterPreference={setWaterPreference}
         saveData={saveData}
         onRestoreSaveData={handleRestoreSaveData}
-        onNotify={showToast}
+        onNotify={(msg) => showToast(msg)}
       />
 
       <ArrivalModal

@@ -106,4 +106,26 @@ describe('bargain slot rotation (save-count driven, time-independent)', () => {
     const state = getBargainSlotState(9, allPurchases);
     expect(state.status).toBe('all_owned');
   });
+
+  it('never swaps the active bargain offer mid-cycle when buying unrelated standard equipment', () => {
+    // At saveCount 12 (cycleIndex 4), an unowned unique item is featured
+    const before = getBargainSlotState(12, []);
+    expect(before.status).toBe('available');
+    if (before.status !== 'available') return;
+
+    const unrelatedStd = STANDARD_EQUIPMENT.find((item) => item.id !== before.offer.itemId)!;
+    const afterBuyingStd = getBargainSlotState(12, [
+      {
+        itemId: unrelatedStd.id,
+        purchasedAt: '2026-05-10',
+        pricePaid: unrelatedStd.price,
+        source: 'standard',
+      },
+    ]);
+
+    expect(afterBuyingStd.status).toBe('available');
+    if (afterBuyingStd.status === 'available') {
+      expect(afterBuyingStd.offer.itemId).toBe(before.offer.itemId);
+    }
+  });
 });

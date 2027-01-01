@@ -20,6 +20,7 @@ export interface LogDraft {
 }
 
 interface RecordTabProps {
+  defaultCategory: LogCategory;
   logs: readonly TrainingLog[];
   purchases: readonly PurchaseRecord[];
   onSaveNewLog: (draft: LogDraft) => void;
@@ -37,6 +38,7 @@ interface PendingConfirm {
 const RECENT_LOG_LIMIT = 3;
 
 export function RecordTab({
+  defaultCategory,
   logs,
   purchases,
   onSaveNewLog,
@@ -44,7 +46,7 @@ export function RecordTab({
   onDeleteLog,
 }: RecordTabProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [category, setCategory] = useState<LogCategory>('water');
+  const [category, setCategory] = useState<LogCategory>(defaultCategory);
   const [distanceInput, setDistanceInput] = useState<string>('');
   const [date, setDate] = useState<string>(() => getTodayDateString());
   const [memo, setMemo] = useState<string>('');

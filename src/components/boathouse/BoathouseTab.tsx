@@ -3,7 +3,7 @@ import { getEquippedItemNames } from '../../logic/equip';
 import { formatTenthsKm } from '../../logic/format';
 import type { RouteStatus } from '../../logic/route';
 import type { SkyPreference } from '../../storage/preferences';
-import type { EquippedSlots } from '../../types/domain';
+import type { EquippedSlots, WaterType } from '../../types/domain';
 import { BoathouseScene } from './BoathouseScene';
 
 interface BoathouseTabProps {
@@ -11,6 +11,7 @@ interface BoathouseTabProps {
   route: RouteStatus;
   equippedSlots: EquippedSlots;
   skyPreference: SkyPreference;
+  effectiveWaterType: WaterType;
   headlineNote: { heading: string; text: string };
   monthlyRowingTenthsKm: number;
   ownedEquipmentCount: number;
@@ -22,12 +23,14 @@ export function BoathouseTab({
   route,
   equippedSlots,
   skyPreference,
+  effectiveWaterType,
   headlineNote,
   monthlyRowingTenthsKm,
   ownedEquipmentCount,
   onGoToRecord,
 }: BoathouseTabProps) {
   const progressPercent = Math.round(boathouse.progressRatio * 100);
+  const segmentPercent = Math.round(route.segmentProgressRatio * 100);
   const equippedNames = getEquippedItemNames(equippedSlots);
 
   return (
@@ -89,7 +92,7 @@ export function BoathouseTab({
         <BoathouseScene
           grade={boathouse.grade}
           equippedSlots={equippedSlots}
-          waterType={route.currentStop.waterType}
+          waterType={effectiveWaterType}
           locationName={route.currentStop.name}
           skyPreference={skyPreference}
         />
@@ -101,9 +104,19 @@ export function BoathouseTab({
         )}
       </section>
 
-      {/* Minimal 1-line pilgrimage status */}
-      <section className="flex items-center justify-between gap-2 rounded-xl border border-rule/70 bg-paper-surface px-4 py-3 shadow-sm">
-        <span className="tabular-nums text-[13px] font-medium text-navy">{route.statusLine}</span>
+      {/* Minimal 1-line pilgrimage status with subtle 2px bottom segment progress hairline */}
+      <section className="relative overflow-hidden rounded-xl border border-rule/70 bg-paper-surface shadow-sm">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <span className="tabular-nums text-[13px] font-medium text-navy">
+            {route.statusLine}
+          </span>
+        </div>
+        <div aria-hidden="true" className="h-[2px] w-full bg-paper-subtle">
+          <div
+            className="h-full bg-cedar/70 transition-all duration-500"
+            style={{ width: `${segmentPercent}%` }}
+          />
+        </div>
       </section>
 
       {/* Latest chronicle or chalkboard single-line note */}

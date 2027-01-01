@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { formatTenthsKm } from '../../logic/format';
 import {
   JAPAN_COASTLINE_PATHS,
@@ -11,19 +11,20 @@ import type { RouteStatus } from '../../logic/route';
 interface JapanRouteMapProps {
   route: RouteStatus;
   rowingDistanceTenthsKm: number;
+  selectedStopId: string;
+  onSelectStop: (stopId: string) => void;
 }
 
 /**
  * Smooth minimalist Japan archipelago SVG map driven by real lat/lng projection.
- * Okinawa is isolated in an independent rounded inset box in the open northwest Sea of Japan area.
+ * Draws current and selected pins on top for dense regions, and provides prev/next step controls.
  */
-export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapProps) {
-  const [selectedStopId, setSelectedStopId] = useState<string>(route.currentStop.id);
-
-  useEffect(() => {
-    setSelectedStopId(route.currentStop.id);
-  }, [route.currentStop.id]);
-
+export function JapanRouteMap({
+  route,
+  rowingDistanceTenthsKm,
+  selectedStopId,
+  onSelectStop,
+}: JapanRouteMapProps) {
   const projectedStops = useMemo(
     () =>
       route.stops.map((entry) => ({
@@ -33,10 +34,28 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
     [route.stops],
   );
 
-  const selectedEntry =
-    projectedStops.find((s) => s.stop.id === selectedStopId) ??
-    projectedStops.find((s) => s.state === 'current') ??
-    projectedStops[0]!;
+  const selectedIdx = useMemo(() => {
+    const idx = projectedStops.findIndex((s) => s.stop.id === selectedStopId);
+    if (idx >= 0) return idx;
+    const currIdx = projectedStops.findIndex((s) => s.state === 'current');
+    return currIdx >= 0 ? currIdx : 0;
+  }, [projectedStops, selectedStopId]);
+
+  const selectedEntry = projectedStops[selectedIdx]!;
+  const prevStop = selectedIdx > 0 ? projectedStops[selectedIdx - 1]!.stop : null;
+  const nextStop =
+    selectedIdx < projectedStops.length - 1 ? projectedStops[selectedIdx + 1]!.stop : null;
+
+  // Render pins back-to-front so current stop and selected stop are always on top and tappable
+  const orderedPins = useMemo(() => {
+    const priority = (entry: (typeof projectedStops)[number]) => {
+      if (entry.stop.id === selectedEntry.stop.id) return 4;
+      if (entry.state === 'current') return 3;
+      if (entry.state === 'reached') return 2;
+      return 1;
+    };
+    return [...projectedStops].sort((a, b) => priority(a) - priority(b));
+  }, [projectedStops, selectedEntry.stop.id]);
 
   // Mainland stops (1..32) form the continuous archipelago route; Okinawa (33) sits cleanly in its inset
   const mainlandStops = projectedStops.filter((s) => !s.point.inOkinawaInset);
@@ -79,7 +98,6 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
           role="img"
           aria-label="日本のボート聖地巡礼 33拠点マップ"
         >
-          {/* Soft sea background gradient */}
           <defs>
             <linearGradient id="japan-sea-bg" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ECEFF2" />
@@ -94,7 +112,7 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
             fill="url(#japan-sea-bg)"
           />
 
-          {/* Smooth Japan mainland silhouettes (Hokkaido, Honshu, Shikoku, Kyushu) */}
+          {/* Smooth Japan mainland silhouettes */}
           <g fill="#F6F2E8" stroke="#ABA396" strokeWidth="1.45">
             <path d={JAPAN_COASTLINE_PATHS.hokkaido} />
             <path d={JAPAN_COASTLINE_PATHS.honshu} />
@@ -102,7 +120,7 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
             <path d={JAPAN_COASTLINE_PATHS.kyushu} />
           </g>
 
-          {/* Independent rounded Okinawa inset in the open northwest area (no overlap with Kyushu/Honshu) */}
+          {/* Independent rounded Okinawa inset in the open northwest area */}
           <g>
             <rect
               x={OKINAWA_INSET_BOX.x}
@@ -153,8 +171,8 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
             />
           )}
 
-          {/* 33 tappable location pins */}
-          {projectedStops.map((entry) => {
+          {/* 33 tappable location pins (current & selected always drawn on top) */}
+          {orderedPins.map((entry) => {
             const { stop, state, point } = entry;
             const isSelected = stop.id === selectedEntry.stop.id;
             const isCurrent = state === 'current';
@@ -167,18 +185,16 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
                 tabIndex={0}
                 aria-label={`${stop.name}（${stop.distanceKm}km）`}
                 className="cursor-pointer outline-none"
-                onClick={() => setSelectedStopId(stop.id)}
+                onClick={() => onSelectStop(stop.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedStopId(stop.id);
+                    onSelectStop(stop.id);
                   }
                 }}
               >
-                {/* Invisible generous tap target */}
                 <circle cx={point.x} cy={point.y} r="10.5" fill="transparent" />
 
-                {/* Selection ring */}
                 {isSelected && (
                   <circle
                     cx={point.x}
@@ -191,12 +207,10 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
                   />
                 )}
 
-                {/* Current stop emphasis halo */}
                 {isCurrent && (
                   <circle cx={point.x} cy={point.y} r="6.5" fill="#8C5E3C" opacity="0.24" />
                 )}
 
-                {/* Pin body */}
                 <circle
                   cx={point.x}
                   cy={point.y}
@@ -210,7 +224,7 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
           })}
         </svg>
 
-        {/* Quiet pill legend positioned in the open Pacific bottom-right corner */}
+        {/* Quiet pill legend in open Pacific corner */}
         <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2.5 rounded-full bg-paper-surface/90 px-3 py-1 text-[10px] text-ink-secondary shadow-sm backdrop-blur-sm">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-navy" />
@@ -227,25 +241,63 @@ export function JapanRouteMap({ route, rowingDistanceTenthsKm }: JapanRouteMapPr
         </div>
       </div>
 
-      {/* Quiet readout card for the tapped pin with 1-line location description */}
-      <div className="space-y-1.5 rounded-xl border border-rule/80 bg-paper-surface px-4 py-3 text-[12px] shadow-sm">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="min-w-0 truncate font-medium text-navy">
-            <span className="tabular-nums mr-1.5 text-[11px] text-ink-tertiary">
-              {String(selectedEntry.stop.index).padStart(2, '0')}
-            </span>
-            {selectedEntry.stop.name}
-            <span className="ml-1 text-[11px] font-normal text-ink-tertiary">
-              （{selectedEntry.stop.prefecture}）
-            </span>
-          </p>
-          <p className="tabular-nums shrink-0 text-[11px] font-medium text-cedar-dark">
-            {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
-          </p>
+      {/* Selected stop readout card with prev/next step buttons for dense regions */}
+      <div className="rounded-xl border border-rule/80 bg-paper-surface p-3 shadow-sm">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="map-prev-stop"
+            disabled={!prevStop}
+            onClick={() => {
+              if (prevStop) onSelectStop(prevStop.id);
+            }}
+            aria-label="前の拠点へ"
+            className={`flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border text-[13px] transition-colors ${
+              prevStop
+                ? 'border-rule-strong bg-paper text-navy hover:border-navy'
+                : 'cursor-not-allowed border-rule/50 bg-paper-subtle/60 text-ink-tertiary/40'
+            }`}
+          >
+            ◀
+          </button>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="min-w-0 truncate text-[13px] font-semibold text-navy">
+                <span className="tabular-nums mr-1.5 text-[11px] font-normal text-ink-tertiary">
+                  {String(selectedEntry.stop.index).padStart(2, '0')}
+                </span>
+                {selectedEntry.stop.name}
+                <span className="ml-1 text-[11px] font-normal text-ink-tertiary">
+                  （{selectedEntry.stop.prefecture}）
+                </span>
+              </p>
+              <p className="tabular-nums shrink-0 text-[11px] font-medium text-cedar-dark">
+                {selectedEntry.stop.distanceKm.toLocaleString('ja-JP')} km · {formatSelectionStatus()}
+              </p>
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-ink-secondary">
+              {selectedEntry.stop.description}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="map-next-stop"
+            disabled={!nextStop}
+            onClick={() => {
+              if (nextStop) onSelectStop(nextStop.id);
+            }}
+            aria-label="次の拠点へ"
+            className={`flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border text-[13px] transition-colors ${
+              nextStop
+                ? 'border-rule-strong bg-paper text-navy hover:border-navy'
+                : 'cursor-not-allowed border-rule/50 bg-paper-subtle/60 text-ink-tertiary/40'
+            }`}
+          >
+            ▶
+          </button>
         </div>
-        <p className="text-[11.5px] leading-relaxed text-ink-secondary">
-          {selectedEntry.stop.description}
-        </p>
       </div>
     </div>
   );

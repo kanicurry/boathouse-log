@@ -41,13 +41,12 @@ export function getBargainDiscountPrice(standardPrice: number): number {
 }
 
 /**
- * Build deterministic interleaved pool of unowned one-of-a-kind items and ~30%-off standard equipment.
- * Unpurchased items remain in the pool and naturally come back around in subsequent cycles.
+ * Fixed-length master interleaved catalog (all one-of-a-kind items + all standard items at ~30% off).
+ * Indexing against this immutable master order guarantees buying an unrelated standard item never
+ * shifts the active bargain offer mid-cycle.
  */
-export function buildBargainPool(ownedItemIds: ReadonlySet<string>): BargainOffer[] {
-  const uniqueOffers: BargainOffer[] = BARGAIN_UNIQUES.filter(
-    (item) => !ownedItemIds.has(item.id),
-  ).map((item) => ({
+function buildMasterBargainCatalog(): BargainOffer[] {
+  const uniqueOffers: BargainOffer[] = BARGAIN_UNIQUES.map((item) => ({
     kind: 'bargain-unique',
     itemId: item.id,
     name: item.name,
@@ -57,9 +56,7 @@ export function buildBargainPool(ownedItemIds: ReadonlySet<string>): BargainOffe
     chalkboardNote: item.chalkboardNote,
   }));
 
-  const discountOffers: BargainOffer[] = STANDARD_EQUIPMENT.filter(
-    (item) => !ownedItemIds.has(item.id),
-  ).map((item) => ({
+  const discountOffers: BargainOffer[] = STANDARD_EQUIPMENT.map((item) => ({
     kind: 'bargain-discount',
     itemId: item.id,
     name: item.name,
@@ -83,6 +80,15 @@ export function buildBargainPool(ownedItemIds: ReadonlySet<string>): BargainOffe
   return interleaved;
 }
 
+export const MASTER_BARGAIN_CATALOG: readonly BargainOffer[] = buildMasterBargainCatalog();
+
+/**
+ * Build deterministic interleaved pool of currently unowned offers.
+ */
+export function buildBargainPool(ownedItemIds: ReadonlySet<string>): BargainOffer[] {
+  return MASTER_BARGAIN_CATALOG.filter((offer) => !ownedItemIds.has(offer.itemId));
+}
+
 export function findCatalogItemName(itemId: string): string {
   const std = STANDARD_EQUIPMENT.find((i) => i.id === itemId);
   if (std) return std.name;
@@ -101,7 +107,8 @@ export function findCatalogChalkboardNote(itemId: string): string | null {
 
 /**
  * Determine the single bargain slot strictly from logSaveCount (every 3 saved logs) and purchases.
- * Completely independent of wall-clock time or calendar dates.
+ * Uses fixed master catalog indexing so buying an unrelated standard item never causes the current
+ * bargain item to unexpectedly swap mid-cycle.
  */
 export function getBargainSlotState(
   logSaveCount: number,
@@ -123,21 +130,27 @@ export function getBargainSlotState(
   }
 
   const ownedIds = new Set(purchases.map((p) => p.itemId));
-  const pool = buildBargainPool(ownedIds);
+  const masterLen = MASTER_BARGAIN_CATALOG.length;
+  // Coprime odd stride (gcd(11, 30) = 1) visits every slot once per full loop,
+  // alternates unique & discount offers, and avoids consecutive cluster repeats.
+  const stride = masterLen === 30 ? 11 : 1;
+  const startIdx = (cycleIndex * stride) % masterLen;
 
-  if (pool.length === 0) {
-    return {
-      status: 'all_owned',
-      cycleIndex,
-      savesUntilNextRotation,
-    };
+  for (let offset = 0; offset < masterLen; offset += 1) {
+    const candidate = MASTER_BARGAIN_CATALOG[(startIdx + offset) % masterLen]!;
+    if (!ownedIds.has(candidate.itemId)) {
+      return {
+        status: 'available',
+        cycleIndex,
+        savesUntilNextRotation,
+        offer: candidate,
+      };
+    }
   }
 
-  const offer = pool[cycleIndex % pool.length]!;
   return {
-    status: 'available',
+    status: 'all_owned',
     cycleIndex,
     savesUntilNextRotation,
-    offer,
   };
 }

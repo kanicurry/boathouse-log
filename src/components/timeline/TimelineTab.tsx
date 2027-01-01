@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   filterChronicle,
   sortChronicle,
@@ -85,8 +85,13 @@ export function TimelineTab({
   activeSubTab,
   onChangeSubTab,
 }: TimelineTabProps) {
+  const [selectedStopId, setSelectedStopId] = useState<string>(route.currentStop.id);
   const [chronicleFilter, setChronicleFilter] = useState<ChronicleFilter>('all');
   const [sortOrder, setSortOrder] = useState<ChronicleSortOrder>('desc');
+
+  useEffect(() => {
+    setSelectedStopId(route.currentStop.id);
+  }, [route.currentStop.id]);
 
   const displayedChronicle = useMemo(() => {
     const filtered = filterChronicle(chronicle, chronicleFilter);
@@ -172,13 +177,19 @@ export function TimelineTab({
           <JapanRouteMap
             route={route}
             rowingDistanceTenthsKm={totals.rowingDistanceTenthsKm}
+            selectedStopId={selectedStopId}
+            onSelectStop={setSelectedStopId}
           />
 
-          <RouteLine route={route} />
+          <RouteLine
+            route={route}
+            selectedStopId={selectedStopId}
+            onSelectStop={setSelectedStopId}
+          />
         </section>
       )}
 
-      {/* Sub-tab 2: 年代記 (4-filter pills + asc/desc sort toggle) */}
+      {/* Sub-tab 2: 年代記 */}
       {activeSubTab === 'chronicle' && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">

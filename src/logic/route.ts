@@ -1,5 +1,6 @@
+import { CATEGORY_META } from '../data/economy';
 import { ROUTE_STOPS } from '../data/route';
-import type { BoathouseGrade, RouteStop } from '../types/domain';
+import type { BoathouseGrade, RouteStop, TrainingLog, WaterType } from '../types/domain';
 import { getBoathouseGrade } from './boathouse';
 import { formatTenthsKm } from './format';
 
@@ -105,14 +106,61 @@ export function getRouteStatus(rowingDistanceTenthsKm: number): RouteStatus {
 }
 
 /**
+ * Return the set of water environment types already reached by the user's cumulative rowing distance.
+ */
+export function getUnlockedWaterTypes(rowingDistanceTenthsKm: number): Set<WaterType> {
+  const safe = Math.max(0, Math.floor(rowingDistanceTenthsKm));
+  const unlocked = new Set<WaterType>();
+  for (const stop of ROUTE_STOPS) {
+    if (safe >= stop.distanceTenthsKm) {
+      unlocked.add(stop.waterType);
+    } else {
+      break;
+    }
+  }
+  return unlocked;
+}
+
+/**
+ * Resolve the exact chronological arrival date for a distance threshold using the same
+ * (date ASC, createdAt ASC, id ASC) traversal as buildChronicle so ArrivalModal and Chronicle never disagree.
+ */
+export function resolveChronologicalArrivalDate(
+  logs: readonly TrainingLog[],
+  thresholdTenthsKm: number,
+  fallbackDate: string,
+): string {
+  const chronological = [...logs].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    if (a.createdAt !== b.createdAt) return a.createdAt.localeCompare(b.createdAt);
+    return a.id.localeCompare(b.id);
+  });
+
+  let cumulative = 0;
+  for (const log of chronological) {
+    if (!CATEGORY_META[log.category].countsTowardRowing) {
+      continue;
+    }
+    const prev = cumulative;
+    cumulative += log.distanceTenthsKm;
+    if (prev < thresholdTenthsKm && cumulative >= thresholdTenthsKm) {
+      return log.date;
+    }
+  }
+  return fallbackDate;
+}
+
+/**
  * Detect whether a newly saved log reached a new pilgrimage stop.
  * Strictly returns null on edit, delete, restore, or when no new stop is reached.
+ * When `nextLogs` is provided, the stamp arrival date matches buildChronicle's chronological scan.
  */
 export function detectNewRouteArrival(params: {
   trigger: SaveTrigger;
   prevRowingTenthsKm: number;
   nextRowingTenthsKm: number;
   arrivedDate: string;
+  nextLogs?: readonly TrainingLog[];
 }): RouteArrivalEvent | null {
   if (params.trigger !== 'create') {
     return null;
@@ -132,13 +180,20 @@ export function detectNewRouteArrival(params: {
   const prevGrade = getBoathouseGrade(prevSafe);
   const nextGrade = getBoathouseGrade(nextSafe);
   const upgradedGrade = nextGrade.level > prevGrade.level ? nextGrade : null;
+  const resolvedDate = params.nextLogs
+    ? resolveChronologicalArrivalDate(
+        params.nextLogs,
+        nextStop.distanceTenthsKm,
+        params.arrivedDate,
+      )
+    : params.arrivedDate;
 
   return {
     arrivedStop: nextStop,
     totalStops: ROUTE_STOPS.length,
     passedCount: nextStop.index - prevStop.index,
     cumulativeRowingTenthsKm: nextSafe,
-    arrivedDate: params.arrivedDate,
+    arrivedDate: resolvedDate,
     upgradedGrade,
   };
 }

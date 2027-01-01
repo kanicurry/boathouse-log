@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTE_STOPS } from '../../data/route';
-import { WATER_TYPES } from '../../types/domain';
-import { detectNewRouteArrival, getRouteStatus } from '../route';
+import { WATER_TYPES, type TrainingLog } from '../../types/domain';
+import { buildChronicle } from '../chronicle';
+import { detectNewRouteArrival, getRouteStatus, getUnlockedWaterTypes } from '../route';
 
 describe('Japan rowing pilgrimage 33-stop route', () => {
   it('defines exactly 33 strictly increasing stops from Toda (0km) to Okinawa (2000km)', () => {
@@ -167,5 +168,51 @@ describe('Japan rowing pilgrimage 33-stop route', () => {
         }),
       ).toBeNull();
     }
+  });
+
+  it('aligns arrival stamp date with buildChronicle even when adding a backdated log', () => {
+    const existingLog: TrainingLog = {
+      id: 'l-today',
+      date: '2026-05-20',
+      category: 'water',
+      distanceTenthsKm: 190, // 19.0km
+      memo: '',
+      createdAt: '2026-05-20T06:00:00.000Z',
+    };
+    const backdatedLog: TrainingLog = {
+      id: 'l-past',
+      date: '2026-05-10',
+      category: 'erg',
+      distanceTenthsKm: 50, // 5.0km added in the past -> cumulative hits 24.0km on 2026-05-20
+      memo: '',
+      createdAt: '2026-05-21T06:00:00.000Z',
+    };
+    const nextLogs = [backdatedLog, existingLog];
+
+    const arrival = detectNewRouteArrival({
+      trigger: 'create',
+      prevRowingTenthsKm: 190,
+      nextRowingTenthsKm: 240,
+      arrivedDate: backdatedLog.date,
+      nextLogs,
+    });
+    const chronicle = buildChronicle(nextLogs, []);
+    const sumidaChronicle = chronicle.find((e) => e.id === 'route-sumidagawa');
+
+    expect(arrival?.arrivedStop.id).toBe('sumidagawa');
+    expect(sumidaChronicle?.date).toBe('2026-05-20');
+    expect(arrival?.arrivedDate).toBe(sumidaChronicle?.date);
+  });
+
+  it('unlocks water scenery types progressively by cumulative rowing distance', () => {
+    expect([...getUnlockedWaterTypes(0)]).toEqual(['river']);
+    expect([...getUnlockedWaterTypes(500)].sort()).toEqual(['river', 'sea']);
+    expect([...getUnlockedWaterTypes(1600)].sort()).toEqual(['lake', 'river', 'sea']);
+    expect([...getUnlockedWaterTypes(2200)].sort()).toEqual([
+      'lake',
+      'mountain',
+      'river',
+      'sea',
+    ]);
   });
 });
